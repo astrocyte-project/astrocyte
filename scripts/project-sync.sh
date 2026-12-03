@@ -6,7 +6,7 @@
 #   * repo labels        (create / update color+description / rename via `from`)
 #   * release milestones (create / update description / rename via `from`)
 #   * org issue types    (validate-only — warns if any are missing)
-#   * org Project fields (validate-only — warns if missing; ensures Effort opts)
+#   * org Project fields (validate-only — warns if missing)
 #
 # It never deletes labels or milestones that are absent from the spec, so
 # Dependabot's auto-labels and any ad-hoc milestones are left untouched.

@@ -7,7 +7,7 @@
 # This file is the schema reference and the default the stack falls back to.
 #
 # HOW TO BUILD ONE. Instance numbers are recovered by correlating a `candump`
-# against narrated switch presses — see docs/runbooks/rv-can-tap-install.md §9.
+# against narrated switch presses — see docs/runbooks/rv-can-tap-install.md §6a.
 # Read the warning there about ordered narration before trusting a result: a
 # single missed fixture shifts every later name by one position, and the failure
 # is invisible without a per-fixture check.

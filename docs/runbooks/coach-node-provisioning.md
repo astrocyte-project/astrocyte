@@ -136,9 +136,9 @@ Fill `.env` in this order:
 
 - **Dashboards**: the curated **Coach** dashboard (home / lights / climate /
   power / tanks / system) is a YAML dashboard mounted from
-  `config/homeassistant/coach-overview.yaml` — it appears in the sidebar
+  `HA_DASHBOARD` (default `config/homeassistant/coach-overview.example.yaml`) — it appears in the sidebar
   automatically. Its cards address entities by id, and HA derives those ids from
-  the names in `config/rvc-instances.yml`, so **after editing a fixture or zone
+  the names in the instance map (`RVC_INSTANCE_MAP`), so **after editing a fixture or zone
   name in that map, retire the old entities before restarting the bridge** — HA
   freezes an entity_id at first registration and would otherwise keep it:
 
@@ -229,8 +229,9 @@ To override per-invocation (e.g. for `--dry-run`), pass `--router https://<addr>
 Verify with `--dry-run` before trusting the dashboard: it prints the exact
 metric names, and a panel on a wrong name renders **empty, not an error**
 (loss is `coach_gateway_loss_ratio`, a 0–1 ratio — there is no `_loss_pct`).
-Two deployment traps: VictoriaMetrics reloads `scrape.yml` only on
-**restart**, not `SIGHUP`; and after any upstream change on the WAN2 device,
+vmagent re-reads `scrape.yml` every 60 s (`-promscrape.configCheckInterval=60s`),
+so a change to it needs no restart. One deployment trap: after any upstream
+change on the WAN2 device,
 restart dpinger on the router (`pluginctl -s dpinger restart`) or its pinned
 ICMP flow can report a working path as 100 % loss.
 

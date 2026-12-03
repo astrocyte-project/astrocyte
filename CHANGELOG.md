@@ -9,6 +9,17 @@ Package versions are derived from `v*` git tags (see
 
 ## [Unreleased]
 
+### Fixed
+
+- Docs and comments that had fallen behind the code, each checked against it:
+  the bridge does not open the CAN interface listen-only (the host's `can0`
+  unit does); the instance map and the coach dashboard are mounted from
+  `RVC_INSTANCE_MAP` and `HA_DASHBOARD`, with the example files as defaults;
+  vmagent does the scraping and re-reads `scrape.yml` every 60 s; the GPU node
+  also holds the coach's long-term metrics store; the fixture-mapping procedure
+  is §6a of the CAN tap runbook; the project reconciler does not manage the
+  Effort options; and the coach stack's profile list is complete.
+
 ### Security
 
 - **A web development dependency updated past a critical advisory**

@@ -13,7 +13,7 @@
 #               migrates to the curated-app registry when #10 lands)
 #   sim         fixture replayer over a udp_multicast python-can bus — no CAN
 #               hardware needed (CI e2e / bench testing)
-#   observability  VictoriaMetrics + cAdvisor + node-exporter + Grafana (#33).
+#   observability  VictoriaMetrics + vmagent + cAdvisor + node-exporter + Grafana (#33).
 #               All bind 127.0.0.1 only; Grafana is reached through the proxy.
 #   portal      Homepage — the front-door link aggregator — and the socket
 #               proxy its container tiles read through. Both on 127.0.0.1.
@@ -185,9 +185,9 @@ services:
 
   # --- Observability (ADR-006 / #33) ----------------------------------------
   # VictoriaMetrics is the TSDB revisit ADR-012 deferred (#94): lighter than
-  # Prometheus on an 8 GB Pi, Prom-compatible, long retention. It scrapes
-  # itself + HA's /api/prometheus exporter + the API's /metrics + cAdvisor +
-  # node-exporter. Everything here binds 127.0.0.1 (host network) so nothing is
+  # Prometheus on an 8 GB Pi, Prom-compatible, long retention. vmagent (below)
+  # scrapes it + HA's /api/prometheus exporter + the API's /metrics + cAdvisor +
+  # node-exporter and writes the samples here. Everything here binds 127.0.0.1 (host network) so nothing is
   # exposed on the coach LAN; Grafana is published by the proxy (`--profile
   # proxy`) as grafana.<domain>, and VictoriaMetrics deliberately is not.
   victoriametrics:

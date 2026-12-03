@@ -14,7 +14,7 @@ networking, and atomic backups. The long-form vision is in [`README.md`](README.
 the reference coach became the 1.0 reference deployment
 mid-development, and the milestones were re-sequenced around it:
 
-- **v0.3** (shipped, `v0.3.0`/`v0.3.1`) — the RV coach node: RV-C telemetry, Home
+- **v0.3** (shipped, the `v0.3.x` releases) — the RV coach node: RV-C telemetry, Home
   Assistant integration, safe actuation, observability.
 - **v0.4** (current) — Ops Agent & curated apps (the original "Phase 1").
 - **v0.5** — RAG layer & unified search (original "Phase 2").
