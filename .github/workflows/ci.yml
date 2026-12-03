@@ -163,8 +163,9 @@ jobs:
           echo "profile: all of them"
           docker compose --profile local-llm --profile apps --profile sim \
             --profile observability --profile portal --profile proxy config --quiet
-      # The final stage only copies the cross-compiled binary, so this needs no
-      # emulation — it proves the arm64 base image and the cross-build exist.
+      # The compile is a cross-build and needs no emulation. The final stage's
+      # package upgrade does, and QEMU is set up above on a push. This proves the
+      # arm64 base image, the cross-build and that upgrade.
       - name: Build Caddy arm64 canary
         if: github.event_name == 'push'
         uses: docker/build-push-action@v7
