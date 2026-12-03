@@ -24,7 +24,8 @@ services:
 
 # This file is the minimal dev stack. Real deployments live under deploy/:
 #   deploy/coach — the RV coach node (HA, Mosquitto, Postgres, rvc-bridge,
-#                  api; profiles: sim / local-llm / apps) — ADR-010..014
+#                  api; profiles: sim / local-llm / apps / observability /
+#                  portal / proxy) — ADR-010..014
 #   deploy/gpu   — on-demand Ollama on the i9/RTX 5080 (ADR-013)
 #   deploy/vps   — Headscale control plane (ADR-013)
 # Future dev services, introduced in their phases:

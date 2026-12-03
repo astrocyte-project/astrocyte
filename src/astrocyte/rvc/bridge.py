@@ -5,9 +5,11 @@ they are unit-testable without a CAN interface or broker; ``run()`` is the
 thin asyncio shell wiring python-can and aiomqtt together (integration-tested
 under vcan; Linux-only by design).
 
-Safety: while ``listen_only`` is true (the default) the CAN interface is
-opened in listen-only mode and :meth:`RvcBridge.handle_command` refuses to
-produce frames — commands arriving on ``rvc/cmd/#`` are dropped and counted.
+Safety: while ``listen_only`` is true (the default)
+:meth:`RvcBridge.handle_command` refuses to produce frames — commands arriving
+on ``rvc/cmd/#`` are dropped and counted. The interface itself is held
+listen-only by the host's ``can0`` unit (the provisioning runbook), not by the
+bridge.
 Enabling TX is a deliberate, post-validation config change (ADR-014 and the
 install runbook).
 """

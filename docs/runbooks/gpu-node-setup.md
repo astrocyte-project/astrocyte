@@ -3,7 +3,9 @@
 The on-demand inference node (ADR-013). It travels in the coach, powers up
 when in use, auto-joins the tailnet, and serves Ollama; the coach's
 ModelRouter health-probes it per question and degrades gracefully when it's
-off. No astrocyte services run here — just Ollama + tailscaled.
+off. No astrocyte services run here — just Ollama, tailscaled and the coach's
+long-term metrics store (VictoriaMetrics on :8428,
+`deploy/gpu/quadlet/coach-metrics-lt.container`).
 
 ## Power budget (read first)
 

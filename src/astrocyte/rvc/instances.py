@@ -3,8 +3,9 @@
 The vendored spec decodes *what* a frame is (a dimmer, a thermostat); it can't
 know *which* physical fixture a given instance drives — that is coach wiring,
 recovered by correlating a candump against narrated toggles. This module loads
-that per-coach map (`deploy/coach/config/rvc-instances.yml`) so the bridge can
-publish friendly, area-placed Home Assistant entities.
+that per-coach map (the file `ASTROCYTE_RVC_INSTANCE_MAP` names;
+`deploy/coach/config/rvc-instances.example.yml` shows its shape) so the bridge
+can publish friendly, area-placed Home Assistant entities.
 
 **Lights are keyed on their `DC_DIMMER_COMMAND_2` instance.** The 2026-07-23
 on-bus session established that this coach's `DC_DIMMER_STATUS_1` broadcasts a
