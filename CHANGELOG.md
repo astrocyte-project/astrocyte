@@ -9,6 +9,23 @@ Package versions are derived from `v*` git tags (see
 
 ## [Unreleased]
 
+### Security
+
+- **A web development dependency updated past a critical advisory**
+  (cross-spawn, GHSA-ghv9-86vm-4v8m: command injection when spawning batch
+  files on Windows), which had begun failing the required `security` job on
+  every pull request. It comes in through eslint and is not part of the built
+  web UI. Lockfile only; the web UI's lint, type check, tests and build are
+  unchanged.
+- **The Caddy image takes Alpine's security updates when it is built**
+  (`apk upgrade` in its final stage, as the API image does with apt). The
+  stock `caddy:2.11.9` image is behind fixes for BusyBox (CVE-2026-140044)
+  and OpenSSL (CVE-2026-107494, CVE-2026-124709), which failed the same job's
+  image scan one step after the audit. Caddy itself is unchanged. The
+  compile is still a cross-build; only that upgrade runs on the target
+  architecture, so an arm64 build off an amd64 machine now needs QEMU for it
+  (CI and the release workflow already set it up).
+
 ## [0.3.7] — 2026-11-27
 
 ### Added

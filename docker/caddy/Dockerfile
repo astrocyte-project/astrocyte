@@ -5,7 +5,9 @@
 # address — which is what a front door on a LAN or tailnet has.
 #
 # The build stage runs on the build machine's own architecture and cross-compiles,
-# so producing the arm64 image needs no emulation.
+# so the compile needs no emulation. Only the final stage's package upgrade runs
+# on the target architecture: building the arm64 image off an amd64 machine needs
+# QEMU for that one short step.
 #
 # The two Caddy tags below are literal, and must match: Dependabot bumps literal
 # tags and cannot follow one passed in as a build argument. (An argument named
@@ -27,4 +29,7 @@ RUN GOOS=${TARGETOS} GOARCH=${TARGETARCH} xcaddy build \
       --output /out/caddy
 
 FROM docker.io/library/caddy:2.11.9
+# Alpine security updates the stock image has not picked up yet: it is rebuilt
+# less often than its packages are patched, as the API image's base is.
+RUN apk upgrade --no-cache
 COPY --from=build /out/caddy /usr/bin/caddy
