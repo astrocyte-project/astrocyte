@@ -22,6 +22,10 @@ Package versions are derived from `v*` git tags (see
 
 ### Security
 
+- **The Caddy image builds with fixed Go libraries** (#109):
+  `klauspost/compress` v1.20.2 (CVE-2026-116591, zstd) and `golang.org/x/net`
+  v0.64.0 (CVE-2026-97044, CVE-2026-97047), both HIGH, raised past what Caddy
+  2.11.9 pins. The Security scan failed on every pull request without them.
 - **A web development dependency updated past a critical advisory**
   (cross-spawn, GHSA-ghv9-86vm-4v8m: command injection when spawning batch
   files on Windows), which had begun failing the required `security` job on
