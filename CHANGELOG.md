@@ -22,6 +22,12 @@ Package versions are derived from `v*` git tags (see
   e2e as a nightly schedule. The `rvc-vcan` job there fails if its tests
   skip. Releases and images stay on GitHub (`release.yml` unchanged).
 
+### Removed
+
+- **Dependabot** (`.github/dependabot.yml`): development moves to the
+  maintainer's GitLab, where Renovate opens the dependency updates. ADR-008 is
+  amended to say so; `SECURITY.md` and the development guide name Renovate.
+
 ### Fixed
 
 - Docs and comments that had fallen behind the code, each checked against it:
