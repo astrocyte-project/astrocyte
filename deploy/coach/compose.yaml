@@ -192,7 +192,7 @@ services:
   # proxy`) as grafana.<domain>, and VictoriaMetrics deliberately is not.
   victoriametrics:
     profiles: ["observability"]
-    image: victoriametrics/victoria-metrics:v1.111.0
+    image: victoriametrics/victoria-metrics:v1.158.0
     restart: unless-stopped
     network_mode: host
     command:
