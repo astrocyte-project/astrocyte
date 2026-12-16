@@ -34,6 +34,25 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
 
+  # The coach's Compose stack (#107): its image pins, one pull request per image. A merged bump
+  # reaches the coach with the next release and its redeploy.
+  - package-ecosystem: docker-compose
+    directory: /deploy/coach
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+    ignore:
+      # This repo's own images, released from here (ASTROCYTE_IMAGE, ASTROCYTE_CADDY_IMAGE).
+      - dependency-name: "ghcr.io/astrocyte-project/*"
+      # No version to track.
+      - dependency-name: "ollama/ollama"
+      # A major needs a dump and restore of the data directory: done by hand, in a window.
+      - dependency-name: "postgres"
+        update-types: ["version-update:semver-major"]
+      # Nextcloud's majors must be taken one at a time, by hand.
+      - dependency-name: "nextcloud"
+        update-types: ["version-update:semver-major"]
+
   # GitHub Actions
   - package-ecosystem: github-actions
     directory: /
