@@ -355,7 +355,7 @@ services:
   # widgets. Binds 127.0.0.1:3001; Caddy is the only way to it from elsewhere.
   homepage:
     profiles: ["portal"]
-    image: ghcr.io/gethomepage/homepage:v2.8.0
+    image: ghcr.io/gethomepage/homepage:v2.10.0
     restart: unless-stopped
     network_mode: host
     # Not root (#73). The image's own `node` user; /app/config is a tmpfs (below)
