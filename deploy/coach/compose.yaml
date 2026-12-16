@@ -341,7 +341,7 @@ services:
   # `lts` and `latest`, rebuilt weekly), so a tag alone would move under us.
   socket-proxy:
     profiles: ["portal"]
-    image: ghcr.io/tecnativa/docker-socket-proxy:3.4@sha256:027f9fa5ee70be5836eeaa10ce889d7a83f34a8db16a7f412818b92997e0beab
+    image: ghcr.io/tecnativa/docker-socket-proxy:3.4@sha256:0467aabfeed03217eda01a041ac7b207d764370658c6f3e1d48a08cbe2d8204d
     restart: unless-stopped
     ports:
       - "127.0.0.1:2375:2375"
