@@ -134,7 +134,7 @@ Reproduce almost everything locally with `make check` (and `make security` /
 - **`web-lint` failed** — `cd web && npm run lint`/`format`/`typecheck`/`test`
   reproduce each step; `npm run format` fixes formatting.
 - **`security` failed** — `make security` shows the advisory. Prefer bumping the
-  affected dependency (Dependabot usually has a PR open). Trivy uses
+  affected dependency (Renovate usually has a merge request open). Trivy uses
   `ignore-unfixed`, so failures are fixable CVEs in the image.
 - **`docker-build` failed** — `make docker-build` reproduces it. The build needs
   `pyproject.toml`, `uv.lock`, `src/`, and `README.md` in context; check

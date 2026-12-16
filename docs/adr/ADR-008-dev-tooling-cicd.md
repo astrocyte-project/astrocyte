@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Accepted (amended 2026-12-16, see [Amendments](#amendments))
 
 ## Context
 
@@ -111,6 +111,32 @@ Codecov is a third-party SaaS requiring a token/account. The in-repo
 `py-cov-action/python-coverage-comment-action` posts coverage to PRs using only
 `GITHUB_TOKEN`, keeping with the project's self-hosted ethos and avoiding an
 external dependency.
+
+## Amendments
+
+### 2026-12-16 — development moves to GitLab; releases stay on GitHub
+
+Day-to-day development moves to the maintainer's GitLab: issues, merge
+requests and the checks on every change. GitHub keeps the public source, the
+releases and the images: `main` and each `v*` tag are pushed to GitHub at a
+release, where `release.yml` builds the amd64 and arm64 images, pushes them to
+GHCR and creates the GitHub Release, as before. Deployments keep installing
+from GitHub and pulling from GHCR.
+
+- **CI**: `.gitlab-ci.yml` runs the checks `ci.yml` ran (lint, types, tests
+  and coverage, the vcan integration test, the web checks, the Docker build
+  with arm64 canaries on `main`, the security scan) on self-hosted runners,
+  every tool pinned by checksum; the coach-sim e2e runs on a nightly schedule
+  there (#120).
+- **Dependency updates**: **Renovate** on the GitLab project replaces
+  **Dependabot** (`.github/dependabot.yml` is removed).
+- **Why**: one place for the work alongside the maintainer's other projects,
+  checks on self-hosted runners rather than GitHub's hosted ones, and Renovate,
+  which already updates those projects.
+
+The rest of this decision stands: uv, ruff, mypy, pytest with the coverage
+floor, pre-commit, the Makefile as the source of truth for commands, and
+tag-derived versions.
 
 ## Related Decisions
 

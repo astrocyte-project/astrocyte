@@ -35,15 +35,16 @@ We kindly ask that you:
 
 Dependencies and container images are scanned continuously:
 
-- **Dependabot** opens weekly PRs for outdated Python (uv), npm, Docker, and
-  GitHub Actions dependencies.
-- **CI security scan** (on every PR) runs `pip-audit` (Python), `npm audit`
+- **Renovate** opens merge requests for outdated Python (uv), npm and Docker
+  dependencies, including the coach stack's image pins, on the project's
+  GitLab, where development happens.
+- **CI security scan** (on every merge request) runs `pip-audit` (Python), `npm audit`
   (web), and a Trivy scan of the built container image; the build fails on
   fixable `HIGH`/`CRITICAL` advisories.
 
 Reported vulnerabilities are triaged by severity: fixable HIGH/CRITICAL issues
 block merges and are resolved by upgrading the affected dependency (usually via
-the open Dependabot PR); lower-severity or unfixable advisories are tracked and
+the open Renovate merge request); lower-severity or unfixable advisories are tracked and
 revisited as fixes become available.
 
 ## Scope
