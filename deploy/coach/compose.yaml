@@ -217,7 +217,7 @@ services:
   # tolerance, after which it drops oldest-first rather than filling the card.
   vmagent:
     profiles: ["observability"]
-    image: victoriametrics/vmagent:v1.111.0
+    image: victoriametrics/vmagent:v1.158.0
     restart: unless-stopped
     network_mode: host
     command:
