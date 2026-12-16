@@ -60,7 +60,7 @@ services:
 
   homeassistant:
     # Pin the tag: victron_gx needs >= 2026.5; e2e fixtures assume this tag.
-    image: ghcr.io/home-assistant/home-assistant:2026.6
+    image: ghcr.io/home-assistant/home-assistant:2026.12.2
     restart: unless-stopped
     network_mode: host
     depends_on:
