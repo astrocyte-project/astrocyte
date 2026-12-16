@@ -250,7 +250,7 @@ services:
   # The image also moved: gcr.io/cadvisor/cadvisor stops at v0.49.x.
   cadvisor:
     profiles: ["observability"]
-    image: ghcr.io/google/cadvisor:v0.60.5
+    image: ghcr.io/google/cadvisor:v0.61.1
     restart: unless-stopped
     network_mode: host
     command:
