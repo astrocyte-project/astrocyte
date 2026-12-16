@@ -65,14 +65,19 @@ Run the CLI: `uv run aios --version`.
 
 - **Commits:** [Conventional Commits](CONTRIBUTING.md) — `type(scope): summary`
   (e.g. `feat(ops): …`, `fix(coach): …`). Scopes track components.
-- **Branches:** one branch and one PR per issue — `feat/`, `fix/`, `docs/`,
-  `chore/`, `refactor/`, `test/` prefixes.
-- **PRs:** target `main`, conventional title, fill the PR template, link the
-  tracking issue (`Closes #N`). `main` is protected: **squash-merge**, linear
-  history, all required checks green. Required CI jobs: `python-lint`,
+- **Where:** day-to-day development is on the maintainer's GitLab (`origin`);
+  GitHub (`github`) gets `main` and the tag at each release, where
+  `release.yml` publishes the images and the release.
+- **Branches:** one branch and one merge request per issue — `feat/`, `fix/`,
+  `docs/`, `chore/`, `refactor/`, `test/` prefixes.
+- **Merge requests:** target `main`, conventional title (the `mr-title` job),
+  fill the template, link the tracking issue (`Closes #N`), component labels
+  from `pm mr-labels`. **One signed commit**: the project fast-forwards the
+  commit that was pushed; rebase a stale branch on a workstation, never with
+  GitLab's Rebase button. Required jobs (`.gitlab-ci.yml`): `python-lint`,
   `python-test` (80% coverage), `rvc-vcan`, `web-lint`, `docker-build`,
-  `security`.
-- **CHANGELOG:** update `[Unreleased]` in the **same PR** (Keep a Changelog).
+  `security`, plus `mr-title` and `changelog`.
+- **CHANGELOG:** update `[Unreleased]` in the **same merge request** (Keep a Changelog).
   Release notes are extracted from it. **Never hand-edit a version** — versions
   derive from `v*` git tags (hatch-vcs).
 - **Heavy dependencies** go in a per-phase optional-dependency **extra** in
@@ -89,11 +94,12 @@ Run the CLI: `uv run aios --version`.
   *Amend* an accepted ADR (as ADR-012 was) rather than rewriting it.
 - **Project management** ([ADR-009](docs/adr/ADR-009-project-management.md),
   [`docs/project-management.md`](docs/project-management.md)):
-  [`.github/project.yml`](.github/project.yml) is the declarative source of truth
-  for labels, issue types, milestones, and board fields, reconciled by
-  `scripts/project-sync.sh`. Triage checklist: issue type + milestone (or
-  `backlog`) + `component:*` + `phase-*` + parent Epic + board (#11). The
-  labeler auto-applies `component:*` to PRs by path.
+  pm-framework's GitLab edition. [`.gitlab/project.yml`](.gitlab/project.yml)
+  is the declarative source of truth for labels, milestones and the board,
+  reconciled by the framework's `pm sync`. Triage checklist: kind label (`epic`
+  or `type:*`) + milestone (or `backlog`) + `component:*` + `phase-*` + link to
+  the parent epic + `effort:*` when planned. `pm mr-labels` gives a merge
+  request its `component:*` labels from `.gitlab/labeler.yml`.
 
 ## AI governance
 

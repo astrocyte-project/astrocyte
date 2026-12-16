@@ -1,0 +1,20 @@
+# pm-framework v1.1
+#
+# Path rules for a merge request's component labels: a label, then the globs that earn it.
+# `**` crosses directories; `*` and `?` do not. Each label must also be in .gitlab/project.yml.
+# The same rules .github/labeler.yml gave pull requests on GitHub, plus the GitLab pipeline.
+#
+# Nothing on GitLab applies these by itself. Whoever opens the merge request asks for them:
+#   glab mr create --label "$(uv run <hub>/scripts/gitlab/pm.py mr-labels)" ...
+
+"component:api": ["src/astrocyte/api/**"]
+"component:cli": ["src/astrocyte/cli/**"]
+"component:agent": ["src/astrocyte/agents/**"]
+"component:core": ["src/astrocyte/core/**"]
+"component:mcp": ["src/astrocyte/mcp/**"]
+"component:rvc": ["src/astrocyte/rvc/**"]
+"component:ha": ["src/astrocyte/ha/**"]
+"component:web": ["web/**"]
+"component:docker": ["docker/**", "docker-compose*.yml", ".dockerignore", "deploy/**"]
+"component:ci": [".gitlab-ci.yml", ".gitlab/**", ".github/workflows/**", ".github/*.yml", "Makefile", ".pre-commit-config.yaml"]
+"component:docs": ["docs/**", "**/*.md"]

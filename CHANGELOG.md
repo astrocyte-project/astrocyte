@@ -22,8 +22,22 @@ Package versions are derived from `v*` git tags (see
   e2e as a nightly schedule. The `rvc-vcan` job there fails if its tests
   skip. Releases and images stay on GitHub (`release.yml` unchanged).
 
+### Changed
+
+- **Planning moved to GitLab with the code** (pm-framework's GitLab edition):
+  `.gitlab/project.yml`, `.gitlab/labeler.yml` and the issue and merge request
+  templates replace the GitHub board's spec and automation. Kinds of work are
+  labels, an epic's children are linked issues, and the board is GitLab's.
+  ADR-009 is amended; `docs/project-management.md`, CONTRIBUTING and CLAUDE.md
+  describe the GitLab process.
+
 ### Removed
 
+- **GitHub's project automation**: `.github/project.yml`, `.github/labeler.yml`,
+  `.github/labels.md`, the `labeler` and `project-sync` workflows,
+  `scripts/project-sync.sh`, the one-off `scripts/triage-backlog.sh` and the
+  GitHub board runbook. The GitHub issue and pull request templates stay, for
+  issues filed there.
 - **Dependabot** (`.github/dependabot.yml`): development moves to the
   maintainer's GitLab, where Renovate opens the dependency updates. ADR-008 is
   amended to say so; `SECURITY.md` and the development guide name Renovate.

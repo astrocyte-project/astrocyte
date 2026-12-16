@@ -94,10 +94,8 @@ optional at development time.
 Releases (`release.yml`) build and push images to GHCR and create a GitHub
 Release when a `v*` tag is pushed.
 
-Two more workflows support project management (see
-[project-management.md](project-management.md)): `labeler.yml` auto-applies
-`component:*` labels to PRs by path, and `project-sync.yml` reconciles labels,
-milestones, and the board from `.github/project.yml`.
+Project management runs from `.gitlab/project.yml` with pm-framework's tools
+(see [project-management.md](project-management.md)); nothing of it runs in CI.
 
 ### Where the checks run
 

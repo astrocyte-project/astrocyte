@@ -105,25 +105,27 @@ commit. **All CI checks must pass** before a PR can merge to `main`.
 
 ## Issues, labels & triage
 
-Astrocyte uses a GitHub-native project-management model — see
-[docs/project-management.md](docs/project-management.md) for the full picture
-(issue types, labels, milestones, and the board).
+Day-to-day development, and the planning with it, happens on the maintainer's
+GitLab; see [docs/project-management.md](docs/project-management.md) for the
+full picture (kinds of work, labels, milestones, and the board). Issues and pull
+requests opened on GitHub are welcome: they are read, and moved across by hand
+when they lead to work, so expect a slower answer there.
 
-**Filing an issue:** pick the template that matches the *kind* of work —
-Epic, Feature, Task, Spike, or Bug. The template sets the issue type; blank
-issues are disabled.
+**Filing an issue on GitLab:** pick the template that matches the *kind* of
+work (Epic, Feature, Task, Spike, Bug or ADR). The template sets the kind
+label.
 
 <a name="issue-triage-checklist"></a>
 **Issue triage checklist** — a triaged issue has:
 
-- [ ] an **issue type** (Epic/Feature/Task/Spike/Bug);
+- [ ] a **kind** label (`epic`, `type:feature`, `type:task`, `type:spike` or `type:bug`);
 - [ ] a **milestone** (v0.2–v1.0) — or the `backlog` label if unscheduled;
-- [ ] one or more **`component:*`** labels (auto-applied on PRs by the labeler);
+- [ ] one or more **`component:*`** labels (on merge requests, from `pm mr-labels`);
 - [ ] a **`phase-*`** label if it maps to a roadmap phase;
-- [ ] a link to its **parent Epic** as a sub-issue, where relevant;
-- [ ] been added to the **[Astrocyte 1.0 board](https://github.com/orgs/astrocyte-project/projects/11)**, with **Effort** (High/Medium/Low) set once it enters active planning.
+- [ ] a link to its **parent epic**, where relevant;
+- [ ] an **`effort:`** label (`XS` … `XL`) once it enters active planning.
 
-The full label taxonomy is in [`.github/labels.md`](.github/labels.md).
+The full label set is in [`.gitlab/project.yml`](.gitlab/project.yml).
 
 ## Architecture Decisions
 

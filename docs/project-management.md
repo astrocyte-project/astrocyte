@@ -1,54 +1,55 @@
 # Project Management
 
-Astrocyte uses a **GitHub-native, declarative** project-management model. This
-document is the one place that describes the whole thing: issue types, labels,
-milestones, the Project board, the triage flow, and the declarative sync that
-keeps it consistent.
+Astrocyte's day-to-day development happens on the maintainer's GitLab, and its
+planning follows the **GitLab edition** of pm-framework (the maintainer's
+project-management framework, `mkzsystems/pm-framework` there): a declarative spec in the repository, reconciled by the
+framework's tools. This document is the one place that describes the whole thing:
+the kinds of work, labels, milestones, the board, triage, and the sync.
 
-The desired state lives in [`.github/project.yml`](../.github/project.yml) and is
-reconciled by [`scripts/project-sync.sh`](../scripts/project-sync.sh). Everything
-below explains how to *use* that state.
+The desired state lives in [`.gitlab/project.yml`](../.gitlab/project.yml). Until
+2026-12 the project ran the same model on GitHub (issue types, sub-issues and an
+org Project board); [ADR-009](adr/ADR-009-project-management.md) records both.
 
-## Issue types vs. labels
+GitHub keeps the public source and the releases. Issues filed there are welcome
+and are moved to GitLab by hand when they lead to work.
 
-We separate the **kind** of work (issue type) from **where/what** it touches
-(labels). Both are set on every triaged issue.
+## Kinds of work
 
-### Issue types (org-level)
+GitLab Community Edition has no issue types, so the kind of work is a label.
+Pick exactly one per issue:
 
-The `astrocyte-project` org defines five issue types. Pick exactly one per issue:
+| Label | Use for |
+|-------|---------|
+| **`epic`** | A large, multi-issue initiative; its children are the issues linked to it |
+| **`type:feature`** | A request, idea, or new functionality |
+| **`type:task`** | A specific, well-scoped piece of work (incl. docs/chore) |
+| **`type:spike`** | A time-boxed investigation that informs follow-on work |
+| **`type:bug`** | An unexpected problem or incorrect behavior |
 
-| Type | Use for |
-|------|---------|
-| **Epic** | A large, multi-issue initiative tracked via sub-issues |
-| **Feature** | A request, idea, or new functionality |
-| **Task** | A specific, well-scoped piece of work (incl. docs/chore) |
-| **Spike** | A time-boxed investigation that informs follow-on work |
-| **Bug** | An unexpected problem or incorrect behavior |
+The issue templates in [`.gitlab/issue_templates/`](../.gitlab/issue_templates/)
+set the kind with a `/label` line, so filing from a template is enough. The ADR
+template files a `type:task` with the `architecture` label.
 
-Issue types are set from the **issue-form template** you choose when filing (see
-`.github/ISSUE_TEMPLATE/`), or via the sidebar on an existing issue.
+## Labels
 
-### Labels
+[`.gitlab/project.yml`](../.gitlab/project.yml) is the canonical list.
 
-Labels are grouped by prefix. See [`.github/labels.md`](../.github/labels.md) for
-the canonical list.
-
-- **`component:*`** — which part of the codebase (`api`, `cli`, `core`, `agent`,
-  `mcp`, `rvc`, `ha`, `web`, `docker`, `ci`, `docs`, `rag`, `backup`,
-  `network`). On PRs these are applied **automatically** by the
-  [labeler](../.github/labeler.yml) based on the files changed; on issues
-  they're set during triage.
-- **`phase-0..3`** — the roadmap phase a piece of work belongs to (thematic).
-- **Meta** — `epic`, `backlog`, `needs-triage`, `blocked`, `rv-deployment`
-  (the RV reference-deployment initiative, ADR-010), plus GitHub defaults
-  (`good first issue`, `help wanted`, `documentation`, etc.).
-- **Dependabot** auto-labels (`dependencies`, `docker`, `github_actions`,
-  `python:uv`, `javascript`) are managed by Dependabot and left untouched.
+- **`component:*`**: which part of the codebase (`api`, `cli`, `core`, `agent`,
+  `mcp`, `rvc`, `ha`, `web`, `docker`, `ci`, `docs`, `devx`, `rag`, `backup`,
+  `network`). This repository's own labels. A merge request gets them at
+  creation from the path rules in [`.gitlab/labeler.yml`](../.gitlab/labeler.yml)
+  (`pm mr-labels`, below); on issues they're set during triage.
+- **`phase-0..3`**: the roadmap phase a piece of work belongs to (thematic).
+- **This repository's meta labels**: `architecture` and `rv-deployment` (the RV
+  reference-deployment initiative, ADR-010).
+- **The group's shared labels** (the `astrocyte-project` group, from the
+  framework): the kinds above, `workflow:in-progress`, `effort:XS` … `effort:XL`,
+  the RFC workflow, and `backlog`, `needs-triage`, `needs-info`,
+  `needs-decision`, `blocked`, `no-changelog` and `release`.
 
 ## Milestones
 
-Milestones are **release-versioned** — they answer *when*, while phase labels
+Milestones are **release-versioned**: they answer *when*, while phase labels
 answer *what*. They are currently undated.
 
 | Milestone | Roadmap phase | Theme |
@@ -61,68 +62,93 @@ answer *what*. They are currently undated.
 
 The v0.3/v0.4 milestones were re-sequenced by
 [ADR-010](adr/ADR-010-rv-reference-deployment.md), which made the RV coach the
-1.0 reference deployment; renames are expressed declaratively via `from:` in
-`.github/project.yml` and applied in place (issue associations preserved).
+1.0 reference deployment.
 
-## The Project board
+## The board
 
-Work is tracked on the org Project board **[Astrocyte 1.0](https://github.com/orgs/astrocyte-project/projects/11)**
-(#11). Every open issue is added to the board. Beyond the built-in Status,
-Milestone, and Labels fields, the board has these custom fields:
+The project board **astrocyte v1** has one column per state:
 
-| Field | Type | Notes |
-|-------|------|-------|
-| **Effort** | single-select | `High` / `Medium` / `Low`; set during planning |
-| **Start Date** | date | |
-| **Target Date** | date | |
-| **Order** | number | manual ordering within a view |
+| Column | An issue is there when |
+|--------|------------------------|
+| Open (Todo) | it is open and has no `workflow:` label |
+| `workflow:in-progress` | someone is working on it |
+| Closed (Done) | it is closed |
+
+- **Effort** is an `effort:` label (`XS` … `XL`), set when the issue enters
+  active planning.
+- **Order** is the cards' manual order: drag on the board, or "Manual" sort in
+  the issue list.
+- **Target date** is the issue's due date.
+
+## Epics
+
+An epic's children are the issues **linked** to it (Linked items → relates to).
+`pm epics` writes each open epic's children into its description as a
+checklist, between `<!-- pm:children:start -->` and `<!-- pm:children:end -->`,
+and closes an epic whose children are all closed. Run it after a planning
+session.
 
 ## Triage
 
 Every new issue starts as `needs-triage`. Triaging it means setting:
 
-1. **Issue type** (Epic/Feature/Task/Spike/Bug)
-2. **Milestone** (or the `backlog` label if unscheduled)
+1. Its **kind** label (`epic` or a `type:` label)
+2. A **milestone** (or the `backlog` label if unscheduled)
 3. One or more **`component:*`** labels
 4. The **phase** label if applicable
-5. Its **parent Epic** as a sub-issue, where relevant
-6. Add it to the **board** (#11); set **Effort** when it enters active planning
+5. A link to its **parent epic**, where relevant
+6. **`effort:`** once it enters active planning
 
 The per-issue checklist also lives in
 [CONTRIBUTING.md](../CONTRIBUTING.md#issue-triage-checklist).
 
+## Merge requests
+
+- The title is a Conventional Commit (`type(scope): summary`), checked by the
+  `mr-title` job; the `changelog` job asks for a `CHANGELOG.md` entry unless the
+  `no-changelog` label is set. Both come from the framework's `ci/policy.yml`,
+  included by [`.gitlab-ci.yml`](../.gitlab-ci.yml).
+- Component labels at creation:
+  `glab mr create --label "$(uv run <pm-framework>/scripts/gitlab/pm.py mr-labels)" …`
+- **One signed commit per merge request.** The project merges by fast-forward
+  with squash, and its squash message is the commit's own, so the commit that was
+  pushed is the one `main` carries, signature and all. A branch that has fallen
+  behind is rebased on a workstation and pushed again (GitLab's Rebase button
+  rewrites the commit without its signature).
+
 ## Decision records
 
 Significant **architectural** decisions are captured as ADRs in
-[`docs/adr/`](adr/) — that is Astrocyte's decision-record format. The decision to
-adopt this PM framework is itself recorded as
-[ADR-009](adr/ADR-009-project-management.md).
+[`docs/adr/`](adr/), Astrocyte's decision-record format. The way the project is
+managed is itself recorded as [ADR-009](adr/ADR-009-project-management.md).
 
-A heavier, public **RFC** process is deferred to post-1.0 (mirrors the sibling
-`uio` project's approach); until then, ADRs cover architectural decisions.
+A heavier, public **RFC** process is deferred to post-1.0; until then, ADRs
+cover architectural decisions.
 
 ## Declarative sync
 
-`.github/project.yml` is the single source of truth for labels, milestones, the
-issue-type taxonomy, and the board's custom fields.
-[`scripts/project-sync.sh`](../scripts/project-sync.sh) reconciles it
-**non-destructively** (it never deletes entries absent from the spec). It runs:
+`.gitlab/project.yml` is the single source of truth for labels, milestones and
+the board. The framework's tools reconcile it **non-destructively** (nothing
+absent from the spec is deleted). From a checkout of this repository, with a
+`glab` session on the GitLab instance (`GITLAB_HOST` set to it):
 
-- **locally** — a maintainer with a `gh` session (`admin:org` + `project`) runs
-  `bash scripts/project-sync.sh`; or
-- **in CI** — the [`project-sync`](../.github/workflows/project-sync.yml) workflow
-  on pushes to `main` that touch the spec, using the `PROJECT_ADMIN_TOKEN`
-  secret. Without that secret the script exits cleanly with a warning.
+| Command | What it does |
+|---------|--------------|
+| `pm sync --project astrocyte-project/astrocyte [--dry-run]` | Labels, milestones and the board from `.gitlab/project.yml` |
+| `pm epics --project astrocyte-project/astrocyte [--dry-run]` | Each open epic's children list; closes finished epics |
+| `pm mr-labels` | The component labels for the current branch's changes |
+| `pm state --project astrocyte-project/astrocyte --issue <n> <state>` | Moves an open issue to a board state |
 
-See [`docs/runbooks/github-project-setup.md`](runbooks/github-project-setup.md)
-for operator setup (creating the token, first run, board views).
+`pm` is `uv run <pm-framework>/scripts/gitlab/pm.py`. The `astrocyte-project`
+group's shared labels are listed in this repository's spec verbatim from the
+framework; another repository in the group copies them unchanged.
 
 ## Deferred / follow-on work
 
-Tracked under the **"Adopt GitHub-native PM framework"** governance Epic:
+Under the governance epic (#41):
 
-- ~~Add the `PROJECT_ADMIN_TOKEN` secret so `project-sync` runs unattended.~~ ✅
-- ~~Board **auto-add** automation + saved views.~~ ✅
-- **DCO sign-off** on commits.
-- **REUSE/SPDX** license headers.
-- A formal **RFC process** (post-1.0).
+- **DCO sign-off** on commits (#42).
+- **REUSE/SPDX** license headers (#43).
+- A formal **RFC process**, post-1.0 (#44).
+- Board automation (#57): written for GitHub's board; on GitLab the board's
+  columns are labels and needs no automation, so it is to be closed or reworded.

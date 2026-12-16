@@ -1,0 +1,247 @@
+# pm-framework v1.1
+#
+# Declarative project-management spec for this repository on GitLab (the GitLab edition): the
+# single source of truth for its labels, release milestones and board. Reconciled by the hub's
+# `scripts/gitlab/pm.py sync --project astrocyte-project/astrocyte`, run from a workstation
+# (mkzsystems/pm-framework, docs/framework/gitlab-edition.md). It replaces .github/project.yml,
+# which described the GitHub board this project used before it moved here.
+#
+# The reconciler is NON-DESTRUCTIVE: it creates, updates, renames and promotes what is listed here
+# and never deletes a label, a milestone or a board column that is absent.
+#
+# This repository is the first of the astrocyte-project group, so its `scope: group` entries are
+# what MAKE the group's shared labels; they are the hub's, verbatim. Another repository in the
+# group copies them from here unchanged (a different colour or description would rewrite the
+# group's label for all of them).
+
+framework_version: "1.1"
+mode: "gitlab"
+
+# ---------------------------------------------------------------------------
+# Labels.  `from:` renames an existing project label in place.
+# ---------------------------------------------------------------------------
+labels:
+  # -- Component labels: this repository's own. They mirror the commit scopes and are given to a
+  #    merge request from .gitlab/labeler.yml.
+  - name: "component:api"
+    color: "1d76db"
+    description: "Component: FastAPI service (src/astrocyte/api)"
+  - name: "component:cli"
+    color: "1d76db"
+    description: "Component: aios CLI (src/astrocyte/cli)"
+  - name: "component:core"
+    color: "1d76db"
+    description: "Component: shared core (src/astrocyte/core)"
+  - name: "component:agent"
+    color: "1d76db"
+    description: "Component: agent persona or skill"
+  - name: "component:mcp"
+    color: "1d76db"
+    description: "Component: MCP server integration"
+  - name: "component:web"
+    color: "1d76db"
+    description: "Component: web UI / frontend (web/)"
+  - name: "component:ci"
+    color: "1d76db"
+    description: "Component: CI/CD & automation"
+  - name: "component:devx"
+    color: "1d76db"
+    description: "Component: developer experience & tooling"
+  - name: "component:docs"
+    color: "1d76db"
+    description: "Component: documentation"
+  - name: "component:docker"
+    color: "1d76db"
+    description: "Component: container packaging (docker/)"
+  - name: "component:rvc"
+    color: "1d76db"
+    description: "Component: RV-C CAN bridge & decoder (src/astrocyte/rvc)"
+  - name: "component:ha"
+    color: "1d76db"
+    description: "Component: Home Assistant integration (src/astrocyte/ha)"
+  - name: "component:rag"
+    color: "1d76db"
+    description: "Component: RAG layer & vector store"
+  - name: "component:backup"
+    color: "1d76db"
+    description: "Component: atomic backup & restore"
+  - name: "component:network"
+    color: "1d76db"
+    description: "Component: zero-trust networking"
+
+  # -- Phase labels: this repository's own. Thematic, unchanged since ADR-010 re-sequenced the
+  #    milestones around the RV reference deployment (milestones are the when, phases the what).
+  - name: "phase-0"
+    color: "0052cc"
+    description: "Foundation & governance"
+  - name: "phase-1"
+    color: "0075ca"
+    description: "Ops Agent & curated apps"
+  - name: "phase-2"
+    color: "00b4d8"
+    description: "RAG layer & unified search"
+  - name: "phase-3"
+    color: "2ea043"
+    description: "Atomic backup & polish"
+
+  # -- This repository's own meta labels (the shared ones are below, the group's).
+  - name: "architecture"
+    color: "e4e669"
+    description: "Core design & ADRs"
+  - name: "rv-deployment"
+    color: "d93f0b"
+    description: "RV reference deployment initiative (ADR-010)"
+
+  # The framework's shared families below are the GROUP's, verbatim from the hub.
+  # -- Kind of work (GitLab Community Edition has no issue types) --------------------
+  - name: "epic"
+    scope: group
+    color: "3e4b9e"
+    description: "A multi-issue initiative; its children are the issues linked to it"
+  - name: "type:feature"
+    scope: group
+    color: "a2eeef"
+    description: "A new capability, request, or idea"
+  - name: "type:task"
+    scope: group
+    color: "c5def5"
+    description: "A specific, well-scoped piece of work (incl. docs/chore work)"
+  - name: "type:spike"
+    scope: group
+    color: "d4c5f9"
+    description: "A time-boxed investigation that informs follow-on work"
+  - name: "type:bug"
+    scope: group
+    color: "d73a4a"
+    description: "An unexpected problem or incorrect behavior"
+
+  # -- Board columns (Status).  Open with no workflow label = Todo; closed = Done. ---
+  - name: "workflow:in-progress"
+    scope: group
+    color: "fbca04"
+    description: "Board: being worked on"
+
+  # -- Fleet states (optional): who has a task while it is in progress. For a repository
+  #    whose work an orchestrating session hands to workers; see "Who has a task" in the
+  #    edition doc. Uncomment all five, and the five columns under `board:`. Each issue
+  #    carries at most one `workflow:` label, set with `pm state`. -------------------
+  # - name: "workflow:worker-running"
+  #   scope: group
+  #   color: "1d76db"
+  #   description: "Board: a worker is making the change"
+  # - name: "workflow:being-checked"
+  #   scope: group
+  #   color: "5319e7"
+  #   description: "Board: a checker is reading the worker's result"
+  # - name: "workflow:fix-round"
+  #   scope: group
+  #   color: "d93f0b"
+  #   description: "Board: the check found something and a worker is fixing it"
+  # - name: "workflow:mr-open"
+  #   scope: group
+  #   color: "0e8a16"
+  #   description: "Board: its merge request is open and the pipeline has it"
+  # - name: "workflow:waiting-on-owner"
+  #   scope: group
+  #   color: "c2185b"
+  #   description: "Board: waiting on the owner for a merge, a decision or an answer"
+
+  # -- Effort (set at filing) -------------------------------------------------------
+  - name: "effort:XS"
+    scope: group
+    color: "c2e0c6"
+    description: "Effort: extra small"
+  - name: "effort:S"
+    scope: group
+    color: "a3d9a5"
+    description: "Effort: small"
+  - name: "effort:M"
+    scope: group
+    color: "7bcf8f"
+    description: "Effort: medium"
+  - name: "effort:L"
+    scope: group
+    color: "4caf6a"
+    description: "Effort: large"
+  - name: "effort:XL"
+    scope: group
+    color: "2da44e"
+    description: "Effort: extra large"
+
+  # -- RFC workflow (reserved for public contracts; see the spec) -------------------
+  - name: "rfc"
+    scope: group
+    color: "6f42c1"
+    description: "Request for comments on a public contract"
+  - name: "status: under-discussion"
+    scope: group
+    color: "fbca04"
+    description: "RFC: open for discussion"
+  - name: "status: accepted"
+    scope: group
+    color: "0e8a16"
+    description: "RFC: accepted, awaiting implementation"
+  - name: "status: rejected"
+    scope: group
+    color: "d93f0b"
+    description: "RFC: rejected"
+  - name: "status: implemented"
+    scope: group
+    color: "5319e7"
+    description: "RFC: implemented"
+
+  # -- Meta labels ------------------------------------------------------------------
+  - name: "backlog"
+    scope: group
+    color: "cccccc"
+    description: "Not yet scheduled to a milestone"
+  - name: "needs-triage"
+    scope: group
+    color: "e99695"
+    description: "Awaiting triage (kind/milestone/component)"
+  - name: "needs-info"
+    scope: group
+    color: "d876e3"
+    description: "Waiting on more information from the reporter"
+  - name: "needs-decision"
+    scope: group
+    color: "fbca04"
+    description: "Blocked on a decision (usually an ADR)"
+  - name: "blocked"
+    scope: group
+    color: "b60205"
+    description: "Blocked by another issue or external factor"
+  - name: "no-changelog"
+    scope: group
+    color: "ededed"
+    description: "Exempt this merge request from the changelog rule"
+  - name: "release"
+    scope: group
+    color: "0e8a16"
+    description: "Release engineering & publishing"
+
+# ---------------------------------------------------------------------------
+# Release milestones (ADR-010 re-sequenced the roadmap around the RV reference deployment): this
+# project's own, as on GitHub. Undated; phase labels remain the thematic axis.
+# ---------------------------------------------------------------------------
+milestones:
+  - title: "v0.2 — Foundation & DX"
+    description: "Phase 0 hardening: governance, CI, and developer experience."
+  - title: "v0.3 — RV coach node: telemetry & safe control"
+    description: "RV reference deployment (ADR-010): RV-C bridge, Home Assistant integration, actuation policy, multi-node deploy."
+  - title: "v0.4 — Ops Agent & curated apps"
+    description: "Phase 1: sandboxed Ops Agent, aios CLI, curated app registry, zero-trust networking."
+  - title: "v0.5 — RAG layer & unified search"
+    description: "Phase 2: ChromaDB, ingestion pipeline, connectors, and semantic search."
+  - title: "v1.0 — Atomic backup & polish"
+    description: "Phase 3: atomic backup/restore, AI-verified recovery, RV reference-deployment validation, and UX polish."
+
+# ---------------------------------------------------------------------------
+# The board: one column per label listed, left to right, between Open and Closed. GitHub's board
+# had Todo, In Progress and Done, which are Open, `workflow:in-progress` and Closed here.
+# ---------------------------------------------------------------------------
+board:
+  name: "astrocyte v1"
+  scope: project
+  columns:
+    - "workflow:in-progress"

@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Accepted (amended 2026-12-16, see [Amendments](#amendments))
 
 ## Context
 
@@ -81,6 +81,40 @@ The full model is documented in
   code and adds a SaaS dependency, against the project's self-hosted ethos.
 - **Phase-based milestones**: couples *when* to *what*; release-versioned
   milestones with phase labels keep the two axes independent.
+
+## Amendments
+
+### 2026-12-16 — the same model on GitLab
+
+Development moved to the maintainer's GitLab (ADR-008's amendment of the same
+date), and the planning with it. The model is unchanged; what carries each part
+is pm-framework's **GitLab edition**, because GitLab Community Edition has no
+issue types, sub-issues or Project fields:
+
+- **Single source of truth**: [`.gitlab/project.yml`](../../.gitlab/project.yml),
+  reconciled non-destructively by the framework's `pm sync`, run from a
+  workstation. `.github/project.yml`, `scripts/project-sync.sh` and the
+  `project-sync` workflow are removed.
+- **Issue types** become kind labels: `epic`, `type:feature`, `type:task`,
+  `type:spike`, `type:bug`, set by the issue templates in
+  `.gitlab/issue_templates/`.
+- **Sub-issues** become issues linked to their epic; `pm epics` keeps each
+  epic's children list and closes a finished epic.
+- **The board** is GitLab's project board "astrocyte v1": Todo is an open issue,
+  In Progress the `workflow:in-progress` label, Done a closed issue. Effort is an
+  `effort:XS`…`effort:XL` label, Order the cards' manual order, Target Date the
+  due date. Start Date is not carried.
+- **Labels**: the framework's shared families (kinds, `workflow:`, `effort:`, the
+  RFC workflow, the meta labels) are labels of the `astrocyte-project` group;
+  `component:*`, `phase-*`, `architecture` and `rv-deployment` stay the
+  repository's own. The path labeler is `pm mr-labels`, from
+  `.gitlab/labeler.yml`.
+- **The move** was carried by the framework's `pm carry`: kinds on 54 issues,
+  `workflow:in-progress` on 7, all 4 parent links. The one Effort value on the
+  old board (High, on the MVP epic #11) became `effort:XL`.
+
+Milestones, phase labels, the triage checklist and ADRs as the decision-record
+format are unchanged.
 
 ## Related Decisions
 
