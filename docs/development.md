@@ -114,7 +114,8 @@ tests skip themselves, so a missing `vcan0` or broker can't pass as green.
 
 GitHub keeps the public source, the releases and the images: a `v*` tag
 pushed to GitHub still runs `release.yml`, which publishes the amd64 and arm64
-images to GHCR and the GitHub Release.
+images to GHCR and the GitHub Release. How a release gets there:
+[runbooks/release.md](runbooks/release.md).
 
 ## Troubleshooting CI failures
 

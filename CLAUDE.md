@@ -67,7 +67,8 @@ Run the CLI: `uv run aios --version`.
   (e.g. `feat(ops): …`, `fix(coach): …`). Scopes track components.
 - **Where:** day-to-day development is on the maintainer's GitLab (`origin`);
   GitHub (`github`) gets `main` and the tag at each release, where
-  `release.yml` publishes the images and the release.
+  `release.yml` publishes the images and the release
+  ([docs/runbooks/release.md](docs/runbooks/release.md)).
 - **Branches:** one branch and one merge request per issue — `feat/`, `fix/`,
   `docs/`, `chore/`, `refactor/`, `test/` prefixes.
 - **Merge requests:** target `main`, conventional title (the `mr-title` job),

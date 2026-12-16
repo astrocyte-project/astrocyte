@@ -24,6 +24,11 @@ Package versions are derived from `v*` git tags (see
 
 ### Changed
 
+- **Releases are cut on GitLab and pushed to GitHub**
+  (`docs/runbooks/release.md`): the release merge request and the signed tag
+  here, then `main` and the tag pushed to GitHub as a fast-forward, where
+  `release.yml` publishes the images and the release as before.
+
 - **Planning moved to GitLab with the code** (pm-framework's GitLab edition):
   `.gitlab/project.yml`, `.gitlab/labeler.yml` and the issue and merge request
   templates replace the GitHub board's spec and automation. Kinds of work are
