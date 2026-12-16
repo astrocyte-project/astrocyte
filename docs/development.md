@@ -99,6 +99,25 @@ Two more workflows support project management (see
 `component:*` labels to PRs by path, and `project-sync.yml` reconciles labels,
 milestones, and the board from `.github/project.yml`.
 
+### Where the checks run
+
+Day-to-day development is moving to the maintainer's GitLab, where
+`.gitlab-ci.yml` runs the same checks on self-hosted runners (Ubuntu 24.04
+VMs, the shell executor): `python-lint`, `python-test`, `rvc-vcan`,
+`web-lint`, `docker-build` and `security` on every merge request and on
+`main`, plus the pm-framework's two merge request rules (a Conventional
+title, a `CHANGELOG.md` entry unless the `no-changelog` label is set). The
+coach-sim e2e runs there on a nightly schedule, or by hand with `E2E=1`.
+
+Every tool those jobs need (uv, Node, Docker's buildx and compose plugins,
+Trivy, QEMU's binfmt image) is pinned in the file's `variables:` and checked
+against its published SHA-256 or digest. The `rvc-vcan` job fails when its
+tests skip themselves, so a missing `vcan0` or broker can't pass as green.
+
+GitHub keeps the public source, the releases and the images: a `v*` tag
+pushed to GitHub still runs `release.yml`, which publishes the amd64 and arm64
+images to GHCR and the GitHub Release.
+
 ## Troubleshooting CI failures
 
 Reproduce almost everything locally with `make check` (and `make security` /

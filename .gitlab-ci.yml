@@ -1,0 +1,328 @@
+# CI on GitLab (gitlab.jomkz.com), on the runner machines: Ubuntu 24.04 VMs, the shell executor,
+# Docker 29 and sudo, one job at a time per machine. No job names a runner tag, so they run on the
+# default pool. The checks are the ones .github/workflows/ci.yml ran on GitHub's runners:
+#
+#   python-lint    ruff check, ruff format --check, mypy (strict)
+#   python-test    pytest with the coverage floor (pyproject.toml); the coverage and test reports
+#                  show on the merge request
+#   rvc-vcan       the RV-C bridge against a real SocketCAN interface (vcan0) and a Mosquitto broker
+#   web-lint       ESLint, Prettier, tsc, Vitest and vite build in web/
+#   docker-build   the API and Caddy images; the front door's static checks; the coach Compose file
+#                  for every profile; on main, both images for arm64 (QEMU), what luna runs
+#   security       pip-audit, npm audit, Trivy on both images
+#   e2e            the coach stack's sim profile with the front door: on the nightly schedule only
+#                  (or a pipeline run by hand, or through the API, with E2E=1)
+#
+# And, in merge request pipelines, the two rules from the framework's hub: a Conventional title,
+# and a CHANGELOG.md entry unless the merge request carries the no-changelog label.
+#
+# Releases stay on GitHub: a tag pushed there runs .github/workflows/release.yml, which publishes
+# the images to ghcr.io and the GitHub release (docs/development.md § Where the checks run).
+#
+# The runner machines hold none of the tools below: each is fetched once per machine, pinned and
+# checked against its published SHA-256, into the runner's home, where the next job finds it.
+# The vcan kernel module is the exception: its package matches the running kernel, so the job
+# installs it with apt when it is missing, as the GitHub job did.
+
+include:
+  - project: mkzsystems/pm-framework
+    ref: main
+    file: ci/policy.yml
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $CI_PIPELINE_SOURCE == "web"
+    - if: $CI_PIPELINE_SOURCE == "api"
+
+stages: [test, scan, e2e]
+
+variables:
+  UV_VERSION: "0.13.9"
+  UV_SHA256: "a7fbaff2b9a271d85c1bdb540941090fd1ce011797b4abeb48e4dcd39c2471d5"
+  UV_PYTHON: "3.12"
+  # From SHASUMS256.txt for the release (node-v24.22.3-linux-x64.tar.xz).
+  NODE_VERSION: "24.22.3"
+  NODE_SHA256: "4f2b175a6d53a5c617a80dba2676238a0688cef28c6da4eba35c7d844e66fcfb"
+  # Docker's CLI plugins; the runner machines have the Docker engine and CLI only.
+  BUILDX_VERSION: "v0.39.1"
+  BUILDX_SHA256: "903090816da68f8bc1a2ff5346dd163a5adacfce4548d003c75df42cd47a9bf4"
+  COMPOSE_VERSION: "v5.8.1"
+  COMPOSE_SHA256: "cf2713394ca63900da5d00e0be12045634cea93a504e1ab2f2ae24eed7f2d359"
+  # QEMU's binfmt handlers, registered in the kernel for the arm64 builds (what
+  # docker/setup-qemu-action did on GitHub).
+  BINFMT_IMAGE: "tonistiigi/binfmt:qemu-v10.2.3@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0"
+  # The version trivy-action v0.36.0 ran on GitHub.
+  TRIVY_VERSION: "0.70.0"
+  TRIVY_SHA256: "8b4376d5d6befe5c24d503f10ff136d9e0c49f9127a4279fd110b727929a5aa9"
+  PIP_AUDIT_VERSION: "2.10.1"
+  MOSQUITTO_IMAGE: "eclipse-mosquitto:2"
+
+# Every job but e2e runs on merge requests and main; e2e runs only on the schedule.
+.checks:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - if: $E2E == "1"
+      when: never
+    - when: on_success
+
+.uv:
+  before_script:
+    - |
+      d="$HOME/.local/uv/$UV_VERSION"
+      if [ ! -x "$d/uv" ]; then
+        t="$(mktemp)"
+        curl -fsSLo "$t" "https://github.com/astral-sh/uv/releases/download/${UV_VERSION}/uv-x86_64-unknown-linux-gnu.tar.gz"
+        echo "$UV_SHA256  $t" | sha256sum -c -
+        mkdir -p "$d" && tar -xzf "$t" -C "$d" --strip-components=1 && rm -f "$t"
+      fi
+      export PATH="$d:$PATH"
+    - uv --version
+    - uv sync --frozen --all-extras
+
+.node:
+  before_script:
+    - |
+      d="$HOME/.local/node/$NODE_VERSION"
+      if [ ! -x "$d/bin/node" ]; then
+        t="$(mktemp)"
+        curl -fsSLo "$t" "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.xz"
+        echo "$NODE_SHA256  $t" | sha256sum -c -
+        mkdir -p "$d" && tar -xJf "$t" -C "$d" --strip-components=1 && rm -f "$t"
+      fi
+      export PATH="$d/bin:$PATH"
+    - node --version
+
+# buildx and compose for this job only: DOCKER_CONFIG points the CLI at a directory of its own
+# per pair of versions, so nothing another project's job sees changes.
+.docker-plugins:
+  before_script:
+    - |
+      export DOCKER_CONFIG="$HOME/.local/docker-cli/buildx-${BUILDX_VERSION}-compose-${COMPOSE_VERSION}"
+      p="$DOCKER_CONFIG/cli-plugins"
+      if [ ! -x "$p/docker-buildx" ] || [ ! -x "$p/docker-compose" ]; then
+        mkdir -p "$p"
+        t="$(mktemp)"
+        curl -fsSLo "$t" "https://github.com/docker/buildx/releases/download/${BUILDX_VERSION}/buildx-${BUILDX_VERSION}.linux-amd64"
+        echo "$BUILDX_SHA256  $t" | sha256sum -c -
+        install -m 0755 "$t" "$p/docker-buildx"
+        curl -fsSLo "$t" "https://github.com/docker/compose/releases/download/${COMPOSE_VERSION}/docker-compose-linux-x86_64"
+        echo "$COMPOSE_SHA256  $t" | sha256sum -c -
+        install -m 0755 "$t" "$p/docker-compose" && rm -f "$t"
+      fi
+    - docker buildx version
+    - docker compose version
+
+python-lint:
+  stage: test
+  extends: [.checks, .uv]
+  script:
+    - uv run ruff check .
+    - uv run ruff format --check .
+    - uv run mypy src
+
+python-test:
+  stage: test
+  extends: [.checks, .uv]
+  script:
+    - uv run pytest --junitxml=pytest.xml
+  coverage: '/^TOTAL\s.*\s(\d+(?:\.\d+)?)%$/'
+  artifacts:
+    when: always
+    reports:
+      junit: pytest.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage.xml
+    expire_in: 14 days
+
+rvc-vcan:
+  stage: test
+  extends: [.checks, .uv]
+  variables:
+    MOSQUITTO_NAME: "astrocyte-mosquitto-$CI_JOB_ID"
+  script:
+    - |
+      if ! sudo modprobe vcan 2>/dev/null; then
+        sudo apt-get -o DPkg::Lock::Timeout=300 update -q
+        sudo apt-get -o DPkg::Lock::Timeout=300 install -y -q "linux-modules-extra-$(uname -r)" || {
+          echo "no vcan module for kernel $(uname -r), and no linux-modules-extra package for it"
+          exit 1
+        }
+        sudo modprobe vcan
+      fi
+      ip link show vcan0 >/dev/null 2>&1 || sudo ip link add dev vcan0 type vcan
+      sudo ip link set up vcan0
+    # Mosquitto 2.x's default config refuses non-localhost clients: its no-auth config instead.
+    - docker run -d --name "$MOSQUITTO_NAME" -p 127.0.0.1:1883:1883 "$MOSQUITTO_IMAGE" mosquitto -c /mosquitto-no-auth.conf
+    - uv run pytest -m vcan --no-cov -v --junitxml=vcan.xml
+    # The tests skip themselves without vcan0 or a broker: here that is a failure, never a pass.
+    - |
+      python3 - <<'PY'
+      import sys, xml.etree.ElementTree as ET
+      s = ET.parse("vcan.xml").getroot()
+      s = s if s.tag == "testsuite" else s.find("testsuite")
+      ran, skipped = int(s.get("tests", 0)), int(s.get("skipped", 0))
+      print(f"vcan tests: {ran} collected, {skipped} skipped")
+      sys.exit(0 if ran > 0 and skipped == 0 else 1)
+      PY
+  after_script:
+    - docker rm -f "astrocyte-mosquitto-$CI_JOB_ID" >/dev/null 2>&1 || true
+  artifacts:
+    when: always
+    reports:
+      junit: vcan.xml
+    expire_in: 14 days
+
+web-lint:
+  stage: test
+  extends: [.checks, .node]
+  script:
+    - cd web
+    - npm ci
+    - npm run lint
+    - npm run format:check
+    - npm run typecheck
+    - npm run test
+    - npm run build
+
+docker-build:
+  stage: test
+  extends: [.checks, .docker-plugins]
+  variables:
+    # Compose interpolates every service whatever profile is active, so a hard ${VAR:?} guard on
+    # a variable one profile needs breaks all the others. Only what the default profile has always
+    # required is set here.
+    POSTGRES_PASSWORD: ci-only
+    ASTROCYTE_API_TOKEN: ci-only
+    ASTROCYTE_HA_TOKEN: ci-only
+  script:
+    - docker buildx build --load -f docker/Dockerfile -t "astrocyte:ci-$CI_JOB_ID" .
+    - docker buildx build --load -t "astrocyte-caddy:ci-$CI_JOB_ID" docker/caddy
+    - deploy/coach/e2e/check_front_door_static.sh "astrocyte-caddy:ci-$CI_JOB_ID"
+    - |
+      cd deploy/coach
+      for profile in "" local-llm apps sim observability portal proxy; do
+        echo "profile: ${profile:-(default)}"
+        docker compose ${profile:+--profile "$profile"} config --quiet
+      done
+      echo "profile: all of them"
+      docker compose --profile local-llm --profile apps --profile sim \
+        --profile observability --profile portal --profile proxy config --quiet
+      cd "$CI_PROJECT_DIR"
+    # arm64 canaries on main: they catch an architecture break before a release build does. The
+    # Caddy compile is a cross-build; its final stage's package upgrade needs the emulation.
+    - |
+      if [ "$CI_COMMIT_BRANCH" = "$CI_DEFAULT_BRANCH" ]; then
+        docker run --privileged --rm "$BINFMT_IMAGE" --install arm64
+        docker buildx build --platform linux/arm64 -f docker/Dockerfile -t "astrocyte:ci-arm64-$CI_JOB_ID" .
+        docker buildx build --platform linux/arm64 -t "astrocyte-caddy:ci-arm64-$CI_JOB_ID" docker/caddy
+      else
+        echo "arm64 canaries: main only"
+      fi
+  after_script:
+    - |
+      export DOCKER_CONFIG="$HOME/.local/docker-cli/buildx-${BUILDX_VERSION}-compose-${COMPOSE_VERSION}"
+      for i in astrocyte astrocyte-caddy; do
+        docker image rm -f "$i:ci-$CI_JOB_ID" "$i:ci-arm64-$CI_JOB_ID" >/dev/null 2>&1 || true
+      done
+
+security:
+  stage: scan
+  needs: [docker-build]
+  extends: [.checks]
+  before_script:
+    - !reference [.uv, before_script]
+    - !reference [.node, before_script]
+    - !reference [.docker-plugins, before_script]
+    - |
+      d="$HOME/.local/trivy/$TRIVY_VERSION"
+      if [ ! -x "$d/trivy" ]; then
+        t="$(mktemp)"
+        curl -fsSLo "$t" "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+        echo "$TRIVY_SHA256  $t" | sha256sum -c -
+        mkdir -p "$d" && tar -xzf "$t" -C "$d" trivy && rm -f "$t"
+      fi
+      export PATH="$d:$PATH"
+    - trivy --version
+  script:
+    - uvx "pip-audit==$PIP_AUDIT_VERSION"
+    - (cd web && npm audit --audit-level=high)
+    - docker buildx build --load -f docker/Dockerfile -t "astrocyte:scan-$CI_JOB_ID" .
+    - trivy image --exit-code 1 --severity CRITICAL,HIGH --ignore-unfixed --format table "astrocyte:scan-$CI_JOB_ID"
+    - docker buildx build --load -t "astrocyte-caddy:scan-$CI_JOB_ID" docker/caddy
+    - trivy image --exit-code 1 --severity CRITICAL,HIGH --ignore-unfixed --format table "astrocyte-caddy:scan-$CI_JOB_ID"
+  after_script:
+    - docker image rm -f "astrocyte:scan-$CI_JOB_ID" "astrocyte-caddy:scan-$CI_JOB_ID" >/dev/null 2>&1 || true
+
+# The coach stack's sim profile with a real Home Assistant container, the front door riding along
+# (with no .env it is the default deployment: domain `localhost`, Caddy's internal CA, loopback
+# only). Heavy (multi-GB image pulls), so it runs on the nightly schedule, never on the merge
+# request path. What it asserts is in deploy/coach/e2e/.
+e2e:
+  stage: e2e
+  extends: [.docker-plugins]
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $E2E == "1"
+  variables:
+    POSTGRES_PASSWORD: e2e-only-password
+    ASTROCYTE_API_TOKEN: e2e-only-token
+    ASTROCYTE_HA_TOKEN: e2e-dummy-ha-token
+    ASTROCYTE_API_HOST: 127.0.0.1
+    # No CAN hardware: bridge and replayer meet on a udp_multicast bus.
+    ASTROCYTE_RVC_CAN_INTERFACE: udp_multicast
+    ASTROCYTE_RVC_CAN_CHANNEL: 239.74.163.2
+    # The project name stays compose.yaml's own (astrocyte-coach): the front door's checks and
+    # Homepage's config name the containers by it.
+    COMPOSE_PROFILES: sim,proxy,portal
+  script:
+    - cd deploy/coach
+    # api, rvc-bridge and replayer build the same image under one tag. Built together (compose
+    # builds through bake, in parallel) the second export fails: 'image ... already exists'. So
+    # build it once, with the Caddy image, and start the stack without building again: the other
+    # two find the image already there.
+    - docker compose build api caddy
+    - docker compose up -d --no-build --quiet-pull
+    - |
+      healthy=""
+      for i in $(seq 1 30); do
+        unhealthy=$(docker compose ps --format '{{.Name}} {{.Health}}' | grep -c unhealthy || true)
+        starting=$(docker compose ps --format '{{.Name}} {{.Health}}' | grep -c starting || true)
+        if [ "$unhealthy" = 0 ] && [ "$starting" = 0 ]; then healthy=yes; break; fi
+        sleep 5
+      done
+      docker compose ps
+      [ -n "$healthy" ]
+    # Retained bridge topics on the broker, once the replayer has completed a pass.
+    - |
+      sleep 15
+      topics=$(docker compose exec -T mosquitto mosquitto_sub -t 'rvc/#' -t 'homeassistant/#' -v -W 5 || true)
+      echo "$topics"
+      echo "$topics" | grep -q 'rvc/bridge/status online'
+      echo "$topics" | grep -q 'rvc/state/tank_status/0'
+      echo "$topics" | grep -q 'homeassistant/device/rvc_refcoach_tank_status_0/config'
+    - cd "$CI_PROJECT_DIR"
+    - curl -fsS -o /dev/null --retry 20 --retry-delay 5 --retry-all-errors http://127.0.0.1:8123/
+    # Onboards HA, adds the MQTT integration against the sim broker, then polls /api/states for
+    # the tank device the broker step already checks.
+    - python3 deploy/coach/e2e/assert_ha_entities.py
+    # /mcp/ha requires the bearer token (ADR-014): 401 without, and not 404 with it (streamable
+    # HTTP refuses a bare GET politely).
+    - |
+      curl -fsS http://127.0.0.1:8000/health
+      code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/mcp/ha/)
+      test "$code" = "401"
+      code=$(curl -s -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer e2e-only-token' http://127.0.0.1:8000/mcp/ha/)
+      test "$code" != "404"
+    - deploy/coach/e2e/assert_front_door.sh
+  after_script:
+    - |
+      export DOCKER_CONFIG="$HOME/.local/docker-cli/buildx-${BUILDX_VERSION}-compose-${COMPOSE_VERSION}"
+      cd deploy/coach
+      if [ "$CI_JOB_STATUS" = "failed" ]; then docker compose logs --tail 100; fi
+      docker compose down -v
+  timeout: 45 minutes
