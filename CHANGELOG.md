@@ -9,6 +9,14 @@ Package versions are derived from `v*` git tags (see
 
 ## [Unreleased]
 
+### Added
+
+- **Dependabot watches the coach stack's image pins** (#107): a pull request a
+  week per image in `deploy/coach/compose.yaml`, so Home Assistant, Postgres,
+  VictoriaMetrics and the rest stop drifting (on 2026-12-16 Home Assistant was six
+  months behind). The project's own images and `ollama:latest` are left out;
+  Postgres and Nextcloud majors are held back, since each needs a step by hand.
+
 ### Fixed
 
 - Docs and comments that had fallen behind the code, each checked against it:
