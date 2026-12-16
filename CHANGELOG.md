@@ -16,6 +16,11 @@ Package versions are derived from `v*` git tags (see
   VictoriaMetrics and the rest stop drifting (on 2026-12-16 Home Assistant was six
   months behind). The project's own images and `ollama:latest` are left out;
   Postgres and Nextcloud majors are held back, since each needs a step by hand.
+- **A GitLab pipeline** (`.gitlab-ci.yml`), ahead of development moving to
+  the maintainer's GitLab: the six checks `ci.yml` runs on GitHub, on
+  self-hosted runners, with every tool pinned by SHA-256, and the coach-sim
+  e2e as a nightly schedule. The `rvc-vcan` job there fails if its tests
+  skip. Releases and images stay on GitHub (`release.yml` unchanged).
 
 ### Fixed
 
