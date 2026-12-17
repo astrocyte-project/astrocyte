@@ -56,13 +56,17 @@ answer *what*. They are currently undated.
 |-----------|---------------|-------|
 | **v0.2 — Foundation & DX** | phase-0 | Governance, CI, developer experience |
 | **v0.3 — RV coach node: telemetry & safe control** | `rv-deployment` | RV-C bridge, HA integration, actuation policy, multi-node deploy ([ADR-010](adr/ADR-010-rv-reference-deployment.md)) |
-| **v0.4 — Ops Agent & curated apps** | phase-1 | Ops Agent, `aios` CLI, app registry, zero-trust |
-| **v0.5 — RAG layer & unified search** | phase-2 | ChromaDB, ingestion, connectors, search |
-| **v1.0 — Atomic backup & polish** | phase-3 | Backup/restore, AI-verified recovery, RV reference-deployment validation, polish |
+| **v0.4 — Service entries & sign-in** | phase-1 | One entry per service drives its address, sign-in, tunnels, backup and health check; one sign-in ([ADR-017](adr/ADR-017-sign-in.md)) |
+| **v0.5 — Backups proven by restore** | phase-3 | The reference deployment's backups run on Astrocyte, and a restore passes |
+| **v0.6 — Ops Agent** | phase-1 | Propose, approve, apply, check, undo; the `aios` CLI and web UI |
+| **v0.7 — Unified search** | phase-2 | One question answered from several services |
+| **v1.0 — Clean install & polish** | all | Astrocyte on an empty machine, with nothing from the reference deployment |
 
-The v0.3/v0.4 milestones were re-sequenced by
-[ADR-010](adr/ADR-010-rv-reference-deployment.md), which made the RV coach the
-1.0 reference deployment.
+[ADR-010](adr/ADR-010-rv-reference-deployment.md) made the RV coach the 1.0
+reference deployment and added v0.3.
+[ADR-016](adr/ADR-016-direction-and-graduation.md) re-ordered everything from
+v0.4 on, and says what each milestone waits for. The phase labels kept their
+meaning, so their numbers no longer follow the order of work.
 
 ## The board
 

@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Accepted (amended 2026-12-17, see [Amendments](#amendments))
 
 ## Context
 
@@ -152,11 +152,37 @@ Internet → Caddy (TLS, Auth) → Docker Networks
 
 **Why Not Chosen**: OAuth2 provides better user experience and audit capabilities.
 
+## Amendments
+
+### 2026-12-17 — the provider, the tailnet, and named tunnels
+
+- **The sign-in provider is Authelia**, not Authentik or Keycloak:
+  [ADR-017](ADR-017-sign-in.md). The "ADR-008: Identity Management" named under
+  Related Decisions was never written (ADR-008 is development tooling); ADR-017
+  is that record.
+- **The tailnet is the deployment's choice.** Headscale was to be required.
+  The reference deployment runs a hosted Tailscale tailnet and has had no need
+  of its own control server. Headscale stays supported
+  (`docs/runbooks/vps-headscale.md`) for those who want no third party in the
+  path. Nothing in Astrocyte may assume one or the other.
+- **"VPN-Based Access" was rejected below for its friction.** In practice the
+  tailnet is how a person reaches the deployment from outside, and the front
+  door ([ADR-015](ADR-015-ingress-and-tls.md)) is what they reach. The two are
+  used together.
+- **Tunnels are named**, in both directions
+  ([ADR-016](ADR-016-direction-and-graduation.md)). This record covered traffic
+  coming in. Traffic going out matters as much: a service states where it may
+  connect. Recorded first, then measured, then enforced.
+
+The phases under Notes now stand as: **Phase 1** (reverse proxy with TLS) done,
+ADR-015; **Phase 2** (sign-in) decided, ADR-017; **Phase 3** (mTLS between
+services) not planned until something needs it.
+
 ## Related Decisions
 
 - ADR-001: Base Platform (Docker networking foundation)
 - ADR-006: API Framework (authentication integration)
-- ADR-008: Identity Management (OAuth2 provider selection)
+- ADR-017: Sign-in (provider selection; see the amendment of 2026-12-17)
 - ADR-013: Multi-Node Topology (Headscale control plane placed on a VPS;
   host-level tailscaled on coach/gpu nodes)
 - ADR-014: Agent Actuation Safety Policy (interim API exposure rules until

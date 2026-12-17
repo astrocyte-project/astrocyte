@@ -24,6 +24,15 @@ Package versions are derived from `v*` git tags (see
 
 ### Changed
 
+- **A new direction and order for the project** (#128): Astrocyte is a closed
+  bubble for self-hosted services with named tunnels out, and takes in what its
+  reference deployment has proven (ADR-016). The milestones from v0.4 on are now
+  service entries and sign-in, backups proven by restore, the Ops Agent, unified
+  search, and a clean install. Sign-in will be Authelia beside the front door
+  (ADR-017). ADR-001, ADR-005, ADR-010 and ADR-013 are amended: Linux first but
+  built for other platforms, the tailnet a deployment's choice. The README is
+  rewritten to match, and no longer calls comparable projects launchers.
+
 - **Releases are cut on GitLab and pushed to GitHub**
   (`docs/runbooks/release.md`): the release merge request and the signed tag
   here, then `main` and the tag pushed to GitHub as a fast-forward, where

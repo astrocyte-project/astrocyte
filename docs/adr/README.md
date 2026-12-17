@@ -59,6 +59,8 @@ All ADRs must be reviewed and approved by the core development team before being
 | [ADR-013](ADR-013-multi-node-topology.md) | Multi-Node Topology and Model Routing | Accepted | 2026-07-02 |
 | [ADR-014](ADR-014-actuation-safety-policy.md) | Agent Actuation Safety Policy | Accepted | 2026-07-02 |
 | [ADR-015](ADR-015-ingress-and-tls.md) | Ingress and TLS — the Caddy Front Door | Accepted | 2026-11-27 |
+| [ADR-016](ADR-016-direction-and-graduation.md) | Direction — a Closed Bubble, Proven First on the Reference Deployment | Accepted | 2026-12-17 |
+| [ADR-017](ADR-017-sign-in.md) | Sign-in — Authelia Beside the Front Door | Accepted | 2026-12-17 |
 
 ## Contributing
 

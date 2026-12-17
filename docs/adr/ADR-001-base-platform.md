@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Accepted (amended 2026-12-17, see [Amendments](#amendments))
 
 ## Context
 
@@ -113,6 +113,28 @@ We will use **Docker Compose on Debian 12** as the base platform for Astrocyte.
 - Security update complexity
 
 **Why Not Chosen**: Would significantly increase project scope and complexity.
+
+## Amendments
+
+### 2026-12-17 — several machines, and Linux first rather than Linux only
+
+The Notes below say to revisit this decision if the project grows to several
+machines. It has ([ADR-013](ADR-013-multi-node-topology.md),
+[ADR-016](ADR-016-direction-and-graduation.md)).
+
+- **Docker Compose on Debian stays the first runtime**, for what Astrocyte runs
+  itself. "Single host" no longer describes a deployment: it is several
+  machines, each with a role.
+- **Linux for now, built so that macOS and Windows can follow.** Everything that
+  touches the platform goes through one interface with one implementation per
+  platform; code outside an implementation does not call `docker` or
+  `systemctl`.
+- **A machine of any system can join** without Astrocyte being installed on it:
+  reached, watched and backed up.
+- **A service may be run by its own tool**, with Astrocyte owning its address,
+  sign-in, backup and health. Terrella is the first.
+
+K3s is still not planned.
 
 ## Related Decisions
 

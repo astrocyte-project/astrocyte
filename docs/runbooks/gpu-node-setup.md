@@ -37,11 +37,13 @@ sudo systemctl restart docker
 
 ```bash
 curl -fsSL https://tailscale.com/install.sh | sh
-sudo tailscale up --login-server https://<your-headscale-host> \
-  --authkey <preauth-key>
+sudo tailscale up            # a hosted tailnet: sign in when it asks
 ```
 
-Give the node a stable name (`gpu-node`) in Headscale — the coach's
+With your own control plane, add `--login-server https://<your-headscale-host>
+--authkey <preauth-key>` ([vps-headscale.md](vps-headscale.md)).
+
+Give the node a stable name (`gpu-node`) in the tailnet — the coach's
 `deploy/coach/config/models.yml` points at `http://gpu-node:11434`.
 
 ## 3. Ollama

@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Accepted (amended 2026-12-17, see [Amendments](#amendments))
 
 ## Context
 
@@ -117,6 +117,28 @@ exact moment remote access matters most.
 **Cons**: heavy AI becomes connectivity-dependent (Starlink is intermittent);
 cloud APIs contradict local-first AI.
 **Why Not Chosen**: the GPU node is already in the coach; local-first wins.
+
+## Amendments
+
+### 2026-12-17 — roles instead of node classes, and where models are asked for
+
+- **Headscale on a VPS is one option, not the design.** Any tailnet that gives
+  each node a stable address will do, a hosted one included (ADR-005's amendment
+  of the same date). "Tailscale SaaS instead of Headscale" was rejected below;
+  it is what the reference deployment came to run.
+- **Machines have roles, not three fixed classes.** The reference deployment
+  outgrew coach, gpu and vps. What it runs now, by role: an always-on node (the
+  front door, Home Assistant, telemetry), a workstation that sleeps, a node for
+  models and agents, a storage node that holds the backups, and a small cloud
+  node that keeps the off-site copy. One of them does not run Linux. A service's
+  entry names the machine that runs it
+  ([ADR-016](ADR-016-direction-and-graduation.md)).
+- **Offline-first and power-aware stand.** The always-on node must not need any
+  other machine to do its work.
+- **Models are asked for through one gateway where there is one.** Terrella's
+  gateway routes between local and paid models and records what they cost, so a
+  deployment that runs it lists the gateway as `ModelRouter`'s provider.
+  `ModelRouter` keeps its ladder for a deployment without it.
 
 ## Related Decisions
 

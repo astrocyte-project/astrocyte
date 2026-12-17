@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Accepted (amended 2026-12-17, see [Amendments](#amendments))
 
 ## Context
 
@@ -114,6 +114,23 @@ platform; a parallel track dilutes that.
 be limited to running existing services on a Pi.
 **Why Not Chosen**: misses the point — the coach's sensors and controls are the
 feature, not just the venue.
+
+## Amendments
+
+### 2026-12-17 — the proving ground, and a new order
+
+The coach stays the reference deployment. What changes is what that means, and
+the milestones; [ADR-016](ADR-016-direction-and-graduation.md) has the reasons.
+
+- **It is the proving ground.** A capability may be built one-off there first,
+  and graduates into Astrocyte once it is proven. It has moved when the
+  deployment runs Astrocyte's version and the one-off copy is deleted.
+- **The milestone table above is history.** From v0.4 on: v0.4 service entries
+  and sign-in, v0.5 backups proven by restore, v0.6 the Ops Agent, v0.7 unified
+  search, v1.0 clean install and polish.
+- **v1.0 needs a second proof**: Astrocyte installs on an empty machine with
+  nothing from the reference deployment. This is the guard against the
+  "single-user bias" named under Negative Consequences.
 
 ## Related Decisions
 

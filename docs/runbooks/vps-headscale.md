@@ -1,5 +1,9 @@
 # VPS — Headscale Control Plane
 
+> **Optional since 2026-12-17.** A hosted tailnet does the same job with nothing
+> to run. Use this if you want no third party coordinating your network
+> (ADR-005, ADR-013).
+
 The neutral coordination point of the tailnet (ADR-013). Starlink and
 cellular are both CGNAT'd, so the coach can never accept inbound connections;
 Headscale (plus its embedded DERP relay) lets every node reach every other

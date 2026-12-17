@@ -41,13 +41,13 @@ sudo usermod -aG docker $USER
 
 ```bash
 curl -fsSL https://tailscale.com/install.sh | sh
-sudo tailscale up --login-server https://<your-headscale-host> \
-  --authkey <preauth-key-from-vps-runbook>
-tailscale ip -4   # -> ASTROCYTE_API_HOST in .env
+sudo tailscale up            # a hosted tailnet: sign in when it asks
+tailscale ip -4              # -> ASTROCYTE_API_HOST in .env
 ```
 
-See [vps-headscale.md](vps-headscale.md) for the control plane and pre-auth
-keys.
+With your own control plane instead ([vps-headscale.md](vps-headscale.md)), join
+with `sudo tailscale up --login-server https://<your-headscale-host> --authkey
+<preauth-key>`. Either will do (ADR-005's amendment of 2026-12-17).
 
 ## 3. SocketCAN interface (systemd)
 

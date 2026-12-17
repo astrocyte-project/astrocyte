@@ -6,9 +6,17 @@ this file is the practical map — architecture, commands, and conventions.
 
 ## What Astrocyte is
 
-Astrocyte is a **Self-Hosted AI Operating System** (AGPL-3.0): Docker-based apps
-managed by AI agents, MCP-first, with a local LLM (Ollama), zero-trust
-networking, and atomic backups. The long-form vision is in [`README.md`](README.md).
+Astrocyte is a **Self-Hosted AI Operating System** (AGPL-3.0): a closed bubble for
+the services a person runs themselves, with one front door, one sign-in, named
+tunnels to the outside, backups proven by restoring them, and agents that act
+under a safety policy. The vision is in [`README.md`](README.md); the direction is
+[ADR-016](docs/adr/ADR-016-direction-and-graduation.md).
+
+**Pieces graduate.** A capability may be proven one-off on the reference
+deployment first. Its general part is then built here, the deployment switches to
+Astrocyte's version, and the one-off copy is deleted. The deployment's own data
+never moves here: this repository is public, so no real names, addresses, hosts
+or people, in code, tests, docs or issues.
 
 **The reference deployment is an RV.** Per [ADR-010](docs/adr/ADR-010-rv-reference-deployment.md)
 the reference coach became the 1.0 reference deployment
@@ -16,9 +24,12 @@ mid-development, and the milestones were re-sequenced around it:
 
 - **v0.3** (shipped, the `v0.3.x` releases) — the RV coach node: RV-C telemetry, Home
   Assistant integration, safe actuation, observability.
-- **v0.4** (current) — Ops Agent & curated apps (the original "Phase 1").
-- **v0.5** — RAG layer & unified search (original "Phase 2").
-- **v1.0** — atomic backup, RV validation, polish (original "Phase 3").
+- **v0.4** (current) — service entries (#15) and sign-in
+  ([ADR-017](docs/adr/ADR-017-sign-in.md)).
+- **v0.5** — backups proven by restore.
+- **v0.6** — the Ops Agent.
+- **v0.7** — unified search.
+- **v1.0** — clean install on an empty machine, polish.
 
 Note the split between **milestones** (the *when* — release-versioned) and
 **`phase-*` labels** (the *what* — thematic and unchanged since the pivot). Code,
@@ -90,7 +101,7 @@ Run the CLI: `uv run aios --version`.
 
 - **ADRs** (`docs/adr/`) are the decision-record format for significant
   architectural changes. Copy `docs/adr/template.md`, use the next free number
-  (**check the directory** — currently the next free is ADR-016), and land the
+  (**check the directory** — currently the next free is ADR-018), and land the
   ADR **inside the implementation PR** that realizes it (repo precedent).
   *Amend* an accepted ADR (as ADR-012 was) rather than rewriting it.
 - **Project management** ([ADR-009](docs/adr/ADR-009-project-management.md),

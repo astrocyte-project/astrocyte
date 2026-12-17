@@ -221,20 +221,24 @@ labels:
     description: "Release engineering & publishing"
 
 # ---------------------------------------------------------------------------
-# Release milestones (ADR-010 re-sequenced the roadmap around the RV reference deployment): this
-# project's own, as on GitHub. Undated; phase labels remain the thematic axis.
+# Release milestones (ADR-016 re-ordered them from v0.4 on): this project's own. Undated, ordered by
+# gates; phase labels remain the thematic axis.
 # ---------------------------------------------------------------------------
 milestones:
   - title: "v0.2 — Foundation & DX"
     description: "Phase 0 hardening: governance, CI, and developer experience."
   - title: "v0.3 — RV coach node: telemetry & safe control"
     description: "RV reference deployment (ADR-010): RV-C bridge, Home Assistant integration, actuation policy, multi-node deploy."
-  - title: "v0.4 — Ops Agent & curated apps"
-    description: "Phase 1: sandboxed Ops Agent, aios CLI, curated app registry, zero-trust networking."
-  - title: "v0.5 — RAG layer & unified search"
-    description: "Phase 2: ChromaDB, ingestion pipeline, connectors, and semantic search."
-  - title: "v1.0 — Atomic backup & polish"
-    description: "Phase 3: atomic backup/restore, AI-verified recovery, RV reference-deployment validation, and UX polish."
+  - title: "v0.4 — Service entries & sign-in"
+    description: "One entry per service gives it its address, sign-in, tunnels, backup and health check; one sign-in (ADR-016, ADR-017)."
+  - title: "v0.5 — Backups proven by restore"
+    description: "The reference deployment's backups run on Astrocyte, and a restore passes (ADR-016)."
+  - title: "v0.6 — Ops Agent"
+    description: "An agent proposes a change, a person approves it, it is applied, checked, and undone if it fails."
+  - title: "v0.7 — Unified search"
+    description: "One question answered from several services."
+  - title: "v1.0 — Clean install & polish"
+    description: "Astrocyte installs on an empty machine with nothing from the reference deployment."
 
 # ---------------------------------------------------------------------------
 # The board: one column per label listed, left to right, between Open and Closed. GitHub's board
