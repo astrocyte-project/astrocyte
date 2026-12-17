@@ -24,7 +24,7 @@ This project follows a code of conduct to ensure a welcoming environment for all
 
    See [docs/development.md](docs/development.md) for the full development
    guide, the CI jobs, and a troubleshooting reference. `uv` manages the
-   Python 3.12 interpreter for you — no system Python 3.12 is required.
+   Python 3.14 interpreter for you — no system Python 3.14 is required.
 
 3. **Development Workflow**
    ```bash

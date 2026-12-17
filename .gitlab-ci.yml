@@ -42,7 +42,7 @@ stages: [test, scan, e2e]
 variables:
   UV_VERSION: "0.13.9"
   UV_SHA256: "a7fbaff2b9a271d85c1bdb540941090fd1ce011797b4abeb48e4dcd39c2471d5"
-  UV_PYTHON: "3.12"
+  UV_PYTHON: "3.14"
   # From SHASUMS256.txt for the release (node-v24.22.3-linux-x64.tar.xz).
   NODE_VERSION: "24.22.3"
   NODE_SHA256: "4f2b175a6d53a5c617a80dba2676238a0688cef28c6da4eba35c7d844e66fcfb"

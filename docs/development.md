@@ -6,8 +6,8 @@ failures. The tooling decisions behind this are recorded in
 
 ## Prerequisites
 
-- [uv](https://docs.astral.sh/uv/) (manages Python; it will fetch Python 3.12
-  for you — no system Python 3.12 required)
+- [uv](https://docs.astral.sh/uv/) (manages Python; it will fetch Python 3.14
+  for you — no system Python 3.14 required)
 - Node.js 24 (see `web/.nvmrc`)
 - Docker / Docker Compose (Podman works via its Docker CLI shim)
 

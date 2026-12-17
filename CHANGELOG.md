@@ -45,6 +45,13 @@ Package versions are derived from `v*` git tags (see
   ADR-009 is amended; `docs/project-management.md`, CONTRIBUTING and CLAUDE.md
   describe the GitLab process.
 
+- **The checks run on Python 3.14, the Python the image ships**: the lint, type
+  check, tests and audits ran on 3.12 while `docker/Dockerfile` builds on 3.14,
+  so they did not exercise what ships. `.python-version`, `UV_PYTHON` in
+  `.gitlab-ci.yml` and the `python-version` lines in `.github/workflows/ci.yml`
+  now say 3.14. The package still supports Python 3.12 and later
+  (`requires-python`, ruff's and mypy's targets unchanged). ADR-008 is amended.
+
 ### Removed
 
 - **GitHub's project automation**: `.github/project.yml`, `.github/labeler.yml`,

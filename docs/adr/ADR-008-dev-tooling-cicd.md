@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (amended 2026-12-16, see [Amendments](#amendments))
+Accepted (amended 2026-12-16 and 2026-12-17 — see [Amendments](#amendments))
 
 ## Context
 
@@ -137,6 +137,24 @@ from GitHub and pulling from GHCR.
 The rest of this decision stands: uv, ruff, mypy, pytest with the coverage
 floor, pre-commit, the Makefile as the source of truth for commands, and
 tag-derived versions.
+
+### 2026-12-17 — the tests and tools run on the Python the image ships
+
+The API image is built on `python:3.14-slim-bookworm` (`docker/Dockerfile`),
+while the lint, type check, tests and audits ran on Python 3.12, so the checks
+did not exercise the interpreter that ships. They now run on 3.14 as well.
+
+- **Where**: `.python-version` (what `uv` fetches locally), `UV_PYTHON` in
+  `.gitlab-ci.yml`, and the `python-version` of every `setup-uv` step in
+  `.github/workflows/ci.yml` move from 3.12 to 3.14. `uv.lock` is unchanged:
+  the locked dependencies install on 3.14.
+- **Not changed**: the Python the package supports. `requires-python =
+  ">=3.12"`, ruff's `target-version` and mypy's `python_version` in
+  `pyproject.toml` stay at 3.12; that is a separate decision.
+- **Why**: a check run on another interpreter than the one in the image can
+  pass while the image fails.
+
+The rest of this decision stands.
 
 ## Related Decisions
 

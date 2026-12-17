@@ -22,7 +22,7 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
-          python-version: "3.12"
+          python-version: "3.14"
       - run: uv sync --frozen --all-extras
       - run: uv run ruff check .
       - run: uv run ruff format --check .
@@ -39,7 +39,7 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
-          python-version: "3.12"
+          python-version: "3.14"
       - run: uv sync --frozen --all-extras
       - run: uv run pytest
       - name: Post coverage comment
@@ -55,7 +55,7 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
-          python-version: "3.12"
+          python-version: "3.14"
       - run: uv sync --frozen --all-extras
       # vcan ships in linux-modules-extra on Ubuntu's cloud kernels, but the
       # hosted runners sometimes boot a kernel before its modules-extra package
@@ -185,7 +185,7 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
-          python-version: "3.12"
+          python-version: "3.14"
       - name: Audit Python dependencies
         run: uvx pip-audit
       - uses: actions/setup-node@v7
