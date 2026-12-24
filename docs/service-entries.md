@@ -18,6 +18,7 @@ this repository. A whole example, with every choice in it, is
 ```bash
 aios services check services.yaml   # or set ASTROCYTE_SERVICES_FILE and name nothing
 aios services schema                # the JSON Schema, for an editor or another tool
+aios services catalog               # the applications an entry can name
 ```
 
 The check prints one line for each problem and exits with 1 if there is any, or
@@ -102,12 +103,55 @@ services:
 | `groups` | The portal's sections, in their order |
 | `services` | The entries, by name. That name is the service's identity: it is what everything else refers to |
 
+## From the catalog
+
+Astrocyte knows a few applications. An entry that names one with `app` says only what the
+deployment has to decide:
+
+```yaml
+version: 1
+domain: home.example.org
+
+networks:
+  everywhere: [192.0.2.0/24]
+
+machines:
+  node:
+    address: 127.0.0.1
+
+groups: [Home]
+
+services:
+  passwords:
+    app: vaultwarden
+    machine: node
+    address: {by: front-door, name: passwords, reach: everywhere}
+    sign_in: {by: own}
+    tile: {group: Home}
+```
+
+- **From the catalog when left out:** `name`, `run_by` (`astrocyte`), the address's
+  `port`, `backup`, `health`, and the tile's `description` and `icon`.
+- **Never from the catalog:** `machine`, who can `reach` it and `sign_in`. A sign-in that
+  the application does not offer is refused.
+- **What the entry says counts, a whole part at a time.** An application that keeps its
+  data somewhere else needs its own `backup`, with everything in it. Compare the
+  catalog's with how yours is set up:
+  [`src/astrocyte/registry/catalog/`](../src/astrocyte/registry/catalog/).
+
+`port` is the one the application listens on. If its machine offers it on another, give
+that one.
+
+A service the catalog does not know is described in full, as above. The reasons are in
+[ADR-019](adr/ADR-019-application-catalog.md).
+
 ## An entry
 
 Every part that is a choice says which one with `by`.
 
 | Part | If left out | Choices |
 |---|---|---|
+| `app` | everything is written out | An application [from the catalog](#from-the-catalog), which then answers for some of the parts below |
 | `name` | refused | What a person calls it |
 | `machine` | refused | One of `machines` |
 | `run_by` | refused | `astrocyte`; `own-tool`, when something else starts and stops it; `nobody`, for a device that is only reached |

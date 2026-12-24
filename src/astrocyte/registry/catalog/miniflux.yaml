@@ -1,0 +1,13 @@
+name: Miniflux
+description: A quiet reader for news feeds
+icon: miniflux
+source: https://github.com/miniflux/v2
+licence: Apache-2.0
+checked: 2.3.7
+port: 8080
+sign_in: [openid-connect, own]
+backup:
+  by: capture
+  data:
+    - {what: database, how: postgres}
+health: {by: page, page: /healthcheck}

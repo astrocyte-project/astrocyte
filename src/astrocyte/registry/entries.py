@@ -9,99 +9,51 @@ Two layers check it. The models below say what an entry may contain, and
 ``aios services schema`` publishes them as JSON Schema. ``_conflicts`` says what
 no schema can: that names are unique and that what an entry points at exists.
 
+An entry may name an application from the catalog (``apps.py``) and leave out what
+the catalog knows. It is filled in before anything is checked, so what reads a
+``Deployment`` finds every part there and never asks the catalog.
+
 An entry says *what* a service needs, never how one platform does it, so nothing
 here names a container runtime or an init system (ADR-016).
 """
 
 from __future__ import annotations
 
-import ipaddress
-import re
-from collections.abc import Hashable, Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
-import yaml
-from pydantic import (
-    AfterValidator,
-    BaseModel,
-    ConfigDict,
-    Field,
-    IPvAnyNetwork,
-    StringConstraints,
-    ValidationError,
+from pydantic import ConfigDict, Field, IPvAnyNetwork, ValidationError
+
+from astrocyte.registry.apps import catalog, filled_in, nearest
+from astrocyte.registry.parts import (
+    Capture,
+    Declined,
+    DeploymentError,
+    Host,
+    PageHealth,
+    Part,
+    Port,
+    Slug,
+    StateHealth,
+    Text,
+    Url,
+    UrlPath,
+    read_mapping,
 )
-
-# --- the kinds of text an entry holds ----------------------------------------
-
-_LABEL = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
-
-
-def _matching(pattern: str, meaning: str) -> tuple[AfterValidator, Any]:
-    """Require a pattern, and say what it means instead of quoting it."""
-
-    def check(value: str) -> str:
-        if re.fullmatch(pattern, value) is None:
-            raise ValueError(f"'{value}' is not {meaning}")
-        return value
-
-    return AfterValidator(check), Field(json_schema_extra={"pattern": f"^{pattern}$"})
-
-
-def _host(value: str) -> str:
-    try:
-        address = ipaddress.ip_address(value)
-        # A zone (fe80::1%eth0) means something on one machine only.
-        if getattr(address, "scope_id", None):
-            raise ValueError
-    except ValueError:
-        if re.fullmatch(rf"{_LABEL}(?:\.{_LABEL})*", value, re.IGNORECASE) is None:
-            raise ValueError(
-                f"'{value}' is not a host name or an IP address (no scheme, no port)"
-            ) from None
-    return value
-
-
-Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
-Slug = Annotated[
-    str,
-    *_matching(_LABEL, "a name in lower-case letters, digits and hyphens"),
-]
-Host = Annotated[str, AfterValidator(_host)]
-Url = Annotated[
-    str,
-    *_matching(
-        r"https?://[^/\s@]+(?:/\S*)?",
-        "an http or https address without a user name or password in it",
-    ),
-]
-UrlPath = Annotated[str, *_matching(r"/\S*", "a path that starts with /")]
-Page = Annotated[
-    str,
-    *_matching(
-        r"(?:https?://[^/\s@]+(?:/\S*)?|/\S*)",
-        "a path that starts with / or a whole http or https address",
-    ),
-]
-Port = Annotated[int, Field(ge=1, le=65535)]
-
-
-class _Part(BaseModel):
-    model_config = ConfigDict(frozen=True, extra="forbid")
-
-
-class Declined(_Part):
-    """A decision not to: allowed where it is written down with its reason."""
-
-    by: Literal["none"]
-    reason: Text
-
 
 # --- the parts of an entry ---------------------------------------------------
 
 
-class FrontDoorAddress(_Part):
+def _optional(part: str) -> Callable[[dict[str, Any]], None]:
+    """For the published schema: ``_may_name_an_app`` says when it is required."""
+    return lambda schema: schema["required"].remove(part)
+
+
+class FrontDoorAddress(Part):
     """A name under the deployment's domain, served by the front door."""
+
+    model_config = ConfigDict(json_schema_extra=_optional("port"))
 
     by: Literal["front-door"]
     name: Slug
@@ -116,7 +68,7 @@ class FrontDoorAddress(_Part):
     path: UrlPath = "/"
 
 
-class OwnAddress(_Part):
+class OwnAddress(Part):
     """An address the service serves itself, past the front door."""
 
     by: Literal["own"]
@@ -127,13 +79,13 @@ class OwnAddress(_Part):
 Address = Annotated[FrontDoorAddress | OwnAddress, Field(discriminator="by")]
 
 
-class SignIn(_Part):
+class SignIn(Part):
     """Who signs a person in: the three ways of ADR-017."""
 
     by: Literal["openid-connect", "front-door", "own"]
 
 
-class Tunnel(_Part):
+class Tunnel(Part):
     """One way in or out of the deployment."""
 
     name: Slug
@@ -143,36 +95,7 @@ class Tunnel(_Part):
     close: Text
 
 
-class Data(_Part):
-    """One piece of a service's data, and how a consistent copy is taken."""
-
-    what: Text
-    how: Literal["files", "postgres", "mysql", "sqlite", "mongodb", "export"]
-
-
-class Capture(_Part):
-    """A backup made of the data listed."""
-
-    by: Literal["capture"]
-    data: Annotated[tuple[Data, ...], Field(min_length=1)]
-
-
-class PageHealth(_Part):
-    """Healthy while a page answers."""
-
-    by: Literal["page"]
-    page: Page
-
-
-class StateHealth(_Part):
-    """Healthy while the platform says it runs."""
-
-    by: Literal["state"]
-    # Which part of the service to ask about, when it is not named as the entry.
-    part: Text | None = None
-
-
-class JobHealth(_Part):
+class JobHealth(Part):
     """Healthy while a job's last success is recent enough."""
 
     by: Literal["job"]
@@ -180,8 +103,10 @@ class JobHealth(_Part):
     within_hours: Annotated[int, Field(ge=1)]
 
 
-class Tile(_Part):
+class Tile(Part):
     """How the service appears on the portal."""
+
+    model_config = ConfigDict(json_schema_extra=_optional("description"))
 
     group: Text
     description: Annotated[Text, Field(max_length=80)]
@@ -190,9 +115,38 @@ class Tile(_Part):
     link: Url | None = None
 
 
-class Service(_Part):
+# What an entry with an `app` may leave out, besides the port and a tile's words.
+_FROM_THE_CATALOG = ("name", "run_by", "backup", "health")
+
+
+def _may_name_an_app(schema: dict[str, Any]) -> None:
+    """For the published schema: those parts are required without an ``app`` only.
+
+    The model describes an entry that is filled in, where nothing is missing.
+    """
+    schema["required"] = [
+        part for part in schema["required"] if part not in _FROM_THE_CATALOG
+    ]
+    schema["if"] = {"required": ["app"], "properties": {"app": {"type": "string"}}}
+    schema["else"] = {
+        "required": list(_FROM_THE_CATALOG),
+        "properties": {
+            "address": {
+                "if": {"properties": {"by": {"const": "front-door"}}},
+                "then": {"required": ["port"]},
+            },
+            "tile": {"required": ["description"]},
+        },
+    }
+
+
+class Service(Part):
     """One service: everything the rest of the system needs to know about it."""
 
+    model_config = ConfigDict(json_schema_extra=_may_name_an_app)
+
+    # The application, when the catalog has it.
+    app: Slug | None = None
     name: Text
     machine: Slug
     run_by: Literal["astrocyte", "own-tool", "nobody"]
@@ -204,14 +158,14 @@ class Service(_Part):
     tile: Tile | None = None
 
 
-class Machine(_Part):
+class Machine(Part):
     """A machine services run on. ``address`` is where the front door finds it."""
 
     address: Host
     description: Text | None = None
 
 
-class Deployment(_Part):
+class Deployment(Part):
     """A deployment's whole file."""
 
     version: Literal[1]
@@ -228,64 +182,55 @@ class Deployment(_Part):
 # --- reading one -------------------------------------------------------------
 
 
-class DeploymentError(ValueError):
-    """The file is not a valid deployment. ``problems`` has one line for each."""
-
-    def __init__(self, problems: list[str]) -> None:
-        super().__init__("\n".join(problems))
-        self.problems = problems
-
-
 def load_deployment(path: Path | str) -> Deployment:
     """Read and check a deployment's file; ``DeploymentError`` lists what is wrong."""
     return parse_deployment(Path(path).read_text(encoding="utf-8"))
 
 
-def read_mapping(text: str) -> dict[str, Any]:
-    """Read YAML that is a map, and refuse a key that is there twice."""
-    try:
-        # A SafeLoader that also refuses a key given twice.
-        document = yaml.load(text, Loader=_UniqueKeyLoader)
-    except yaml.MarkedYAMLError as exc:
-        line = f"line {exc.problem_mark.line + 1}: " if exc.problem_mark else ""
-        raise DeploymentError([f"{line}{exc.problem}"]) from None
-    if not isinstance(document, dict):
-        raise DeploymentError(["the file is not a list of keys and values"])
-    return document
-
-
 def parse_deployment(text: str) -> Deployment:
     document = read_mapping(text)
+    unknown = _fill_in(document)
     try:
         deployment = Deployment.model_validate(document)
     except ValidationError as exc:
-        raise DeploymentError([_in_plain_words(e) for e in exc.errors()]) from None
+        # What an unknown application would have filled in is not a second mistake.
+        problems = [
+            _in_plain_words(error)
+            for error in exc.errors()
+            if error["type"] != "missing" or error["loc"][1:2] not in unknown
+        ]
+        raise DeploymentError([*unknown.values(), *problems]) from None
+    if unknown:
+        raise DeploymentError(list(unknown.values()))
     if problems := list(_conflicts(deployment)):
         raise DeploymentError(problems)
     return deployment
 
 
-class _UniqueKeyLoader(yaml.SafeLoader):
-    """YAML keeps the last of two equal keys, which would drop a service unseen."""
-
-    def construct_mapping(
-        self, node: yaml.MappingNode, deep: bool = False
-    ) -> dict[Hashable, Any]:
-        seen: set[object] = set()
-        for key_node, _ in node.value:
-            key = self.construct_object(key_node, deep=True)
-            if isinstance(key, Hashable):
-                if key in seen:
-                    raise yaml.MarkedYAMLError(
-                        problem=f"'{key}' is there twice",
-                        problem_mark=key_node.start_mark,
-                    )
-                seen.add(key)
-        return super().construct_mapping(node, deep=deep)
+def _fill_in(document: dict[str, Any]) -> dict[tuple[Any, ...], str]:
+    """Put in what the catalog knows; returns the entries whose ``app`` it does not."""
+    unknown: dict[tuple[Any, ...], str] = {}
+    services = document.get("services")
+    if not isinstance(services, dict):
+        return unknown
+    for id_, service in services.items():
+        # Anything that is not text is left for the models to refuse.
+        name = service.get("app") if isinstance(service, dict) else None
+        if not isinstance(name, str):
+            continue
+        if app := catalog().get(name):
+            services[id_] = filled_in(service, app)
+        else:
+            unknown[(id_,)] = (
+                f"services.{id_}.app: '{name}' is not in the catalog{nearest(name)}"
+            )
+    return unknown
 
 
 # What to write for a part that has to be decided and is not there.
 _MISSING = {
+    "name": "what a person calls it",
+    "port": "where it answers on its machine",
     "machine": "say which of the deployment's machines it runs on",
     "run_by": "astrocyte, own-tool or nobody",
     "sign_in": "say who signs people in, or `by: none` with a reason",
@@ -368,6 +313,13 @@ def _conflicts(deployment: Deployment) -> Iterator[str]:
             yield f"{at}.sign_in: the front door guards only an address it serves"
         if service.sign_in.by == "openid-connect" and address is None:
             yield f"{at}.sign_in: nobody can sign in to a service with no address"
+        app = catalog()[service.app] if service.app else None
+        if app and service.sign_in.by in {"openid-connect", "own"} - set(app.sign_in):
+            offers = ", ".join([*app.sign_in, "front-door"])
+            yield (
+                f"{at}.sign_in: {app.name} does not offer `{service.sign_in.by}`, "
+                f"only: {offers}"
+            )
 
         health = service.health
         if isinstance(health, PageHealth):

@@ -27,11 +27,12 @@ machines:
 groups: [Coach, Home, Network]
 
 services:
+  # In the catalog: its name, port and health page come from there. So would its backup, but
+  # this deployment keeps the recorder's history in PostgreSQL and says so.
   home-assistant:
-    name: Home Assistant
+    app: home-assistant
     machine: node
-    run_by: astrocyte
-    address: {by: front-door, name: ha, port: 8123, reach: everywhere}
+    address: {by: front-door, name: ha, reach: everywhere}
     # It has no OpenID Connect of its own, and its app signs in to it directly.
     sign_in: {by: own}
     backup:
@@ -39,11 +40,17 @@ services:
       data:
         - {what: ha_config, how: files}
         - {what: recorder, how: postgres}
-    health: {by: page, page: /manifest.json}
     tile:
       group: Coach
       description: The coach's automation and telemetry hub
-      icon: home-assistant
+
+  # The shortest entry there is: what only this deployment can decide.
+  passwords:
+    app: vaultwarden
+    machine: server
+    address: {by: front-door, name: passwords, port: 8222, reach: everywhere}
+    sign_in: {by: own}
+    tile: {group: Home}
 
   grafana:
     name: Grafana

@@ -91,14 +91,14 @@ def test_every_site_of_the_example_has_its_own_client_ranges() -> None:
         for s in deployment.services.values()
         if s.address and s.address.by == "front-door"
     ]
-    assert len(published) == 5
+    assert len(published) == 6
     for address in published:
         ranges = " ".join(map(str, deployment.networks[address.reach]))
         assert f"@outside-{address.name} not remote_ip {ranges}\n" in text
         assert f"respond @outside-{address.name} 403\n" in text
     # A name is defined once in the whole file, or Caddy refuses all of it.
     matchers = re.findall(r"^\s*(@\S+) (?:host|not)", text, flags=re.MULTILINE)
-    assert len(matchers) == len(set(matchers)) == 10
+    assert len(matchers) == len(set(matchers)) == 12
 
 
 def test_a_page_that_needs_the_front_doors_sign_in_stays_closed() -> None:
@@ -198,7 +198,7 @@ def test_the_example_portal() -> None:
         "Network",
     ]
     tiles = {n: t for s in page for g in s.values() for e in g for n, t in e.items()}
-    assert len(tiles) == 8
+    assert len(tiles) == 9
     assert tiles["Git"]["href"] == "https://git.example.org"
     assert tiles["Git"]["siteMonitor"] == "https://git.example.org/-/health"
     assert "href" not in tiles["Notes connector"]

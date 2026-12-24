@@ -15,14 +15,8 @@ from urllib.parse import urlsplit
 
 import yaml
 
-from astrocyte.registry.entries import (
-    Deployment,
-    DeploymentError,
-    FrontDoorAddress,
-    PageHealth,
-    Service,
-    read_mapping,
-)
+from astrocyte.registry.entries import Deployment, FrontDoorAddress, Service
+from astrocyte.registry.parts import DeploymentError, PageHealth, read_mapping
 
 _DEFAULT_PORTS = {"http": 80, "https": 443}
 _CLOSED = "This page waits for the front door's sign-in, which is not built yet."

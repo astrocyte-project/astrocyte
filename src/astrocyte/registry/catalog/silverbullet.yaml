@@ -1,0 +1,13 @@
+name: SilverBullet
+description: Notes in plain Markdown files, that can be programmed
+icon: silverbullet
+source: https://github.com/silverbulletmd/silverbullet
+licence: MIT
+checked: 3.0.1
+port: 3000
+sign_in: [openid-connect, own]
+backup:
+  by: capture
+  data:
+    - {what: its data folder, how: files}
+health: {by: page, page: /.instance}

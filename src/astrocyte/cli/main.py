@@ -18,7 +18,13 @@ import httpx
 
 from astrocyte import __version__
 from astrocyte.core.config import get_settings
-from astrocyte.registry import Deployment, DeploymentError, load_deployment, render
+from astrocyte.registry import (
+    Deployment,
+    DeploymentError,
+    catalog,
+    load_deployment,
+    render,
+)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -72,6 +78,9 @@ def build_parser() -> argparse.ArgumentParser:
         nargs="?",
         type=Path,
         help="The deployment's file; ASTROCYTE_SERVICES_FILE when omitted.",
+    )
+    services_sub.add_parser(
+        "catalog", help="List the applications an entry can name with `app`."
     )
     services_sub.add_parser(
         "schema", help="Print the JSON Schema of a deployment's file."
@@ -256,6 +265,15 @@ def _cmd_services_render(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_services_catalog() -> int:
+    apps = catalog()
+    width = max(map(len, apps))
+    for id_, app in apps.items():
+        print(f"{id_:<{width}}  {app.description}")
+        print(f"{'':<{width}}  signs in by: {', '.join(app.sign_in)}")
+    return 0
+
+
 def _cmd_services_schema() -> int:
     print(json.dumps(Deployment.model_json_schema(), indent=2))
     return 0
@@ -272,6 +290,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _cmd_rv_ask(args.question)
     if args.command == "services" and args.services_command == "check":
         return _cmd_services_check(args.file)
+    if args.command == "services" and args.services_command == "catalog":
+        return _cmd_services_catalog()
     if args.command == "services" and args.services_command == "schema":
         return _cmd_services_schema()
     if args.command == "services" and args.services_command == "render":

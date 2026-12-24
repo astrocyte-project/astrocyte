@@ -47,7 +47,7 @@ Single installable package `astrocyte` (`src/` layout, [ADR-008](docs/adr/ADR-00
 | `src/astrocyte/agents/` | **Runtime product agents** (LlamaIndex FunctionAgents), e.g. `coach.py`. Distinct from the dev personas in `.github/agents/` — see `AI_STRATEGY.md` |
 | `src/astrocyte/mcp/` | `AstrocyteMCP` base class (FastMCP + policy enforcement), [ADR-007](docs/adr/ADR-007-mcp-architecture.md) |
 | `src/astrocyte/ha/` | Home Assistant client + MCP server (`/mcp/ha`); HA is the hardware abstraction layer, [ADR-011](docs/adr/ADR-011-home-assistant-hardware-layer.md) |
-| `src/astrocyte/registry/` | Service entries: the models and checks of a deployment's file, [ADR-018](docs/adr/ADR-018-service-entries.md) ([guide](docs/service-entries.md)) |
+| `src/astrocyte/registry/` | Service entries: the models and checks of a deployment's file, [ADR-018](docs/adr/ADR-018-service-entries.md) ([guide](docs/service-entries.md)); the catalog of applications in `catalog/`, [ADR-019](docs/adr/ADR-019-application-catalog.md) |
 | `src/astrocyte/rvc/` | RV-C CAN telemetry: typed decoder + `astro-rvc-bridge` (SocketCAN↔MQTT), [ADR-012](docs/adr/ADR-012-rvc-telemetry-architecture.md) |
 | `src/astrocyte/cli/` | The `aios` CLI (argparse; talks to the API over HTTP) |
 | `web/` | React 19 + Vite + TypeScript + Zustand SPA (Node 24) |

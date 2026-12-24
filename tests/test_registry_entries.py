@@ -349,7 +349,7 @@ def test_an_address_with_a_zone_is_refused() -> None:
 
 def test_check_passes_and_counts(capsys: pytest.CaptureFixture[str]) -> None:
     assert cli.main(["services", "check", str(EXAMPLE)]) == 0
-    assert "8 services on 3 machines, no problems" in capsys.readouterr().out
+    assert "9 services on 3 machines, no problems" in capsys.readouterr().out
 
 
 def test_check_lists_the_problems(

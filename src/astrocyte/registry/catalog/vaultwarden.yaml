@@ -1,0 +1,14 @@
+name: Vaultwarden
+description: Passwords, for the Bitwarden apps
+icon: vaultwarden
+source: https://github.com/dani-garcia/vaultwarden
+licence: AGPL-3.0
+checked: 1.38.0
+port: 80
+sign_in: [openid-connect, own]
+backup:
+  by: capture
+  data:
+    - {what: vault, how: sqlite}
+    - {what: "attachments, sends, the signing key and config.json", how: files}
+health: {by: page, page: /alive}

@@ -1,0 +1,15 @@
+name: Immich
+description: Photos and videos, backed up from the phone
+icon: immich
+source: https://github.com/immich-app/immich
+licence: AGPL-3.0
+checked: 4.0.1
+port: 2283
+sign_in: [openid-connect, own]
+backup:
+  by: capture
+  data:
+    # Thumbnails and re-encoded videos are left out: it makes them again.
+    - {what: "originals: the folders library, upload and profile", how: files}
+    - {what: database, how: postgres}
+health: {by: page, page: /api/server/ping}

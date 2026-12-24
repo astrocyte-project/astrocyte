@@ -9,6 +9,15 @@ Package versions are derived from `v*` git tags (see
 
 ## [Unreleased]
 
+### Added
+
+- **A catalog of applications** (#15, ADR-019): an entry that says `app: vaultwarden`
+  leaves out its name, port, backup, health page and icon, and still says which machine,
+  who can reach it and who signs people in. First in it: Home Assistant, Immich,
+  Miniflux, Nextcloud, SilverBullet and Vaultwarden. `aios services catalog` lists them,
+  and `aios services check` refuses a sign-in that an application does not offer. Entries
+  that name no application are unchanged.
+
 ### Changed
 
 - **The front door publishes only the portal by itself** (#16). Grafana and Home

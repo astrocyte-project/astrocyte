@@ -73,6 +73,7 @@ dev = [
     "pip-audit>=2.7",
     "pre-commit>=4.6.1",
     "types-pyyaml>=6.0.12.20260724",
+    "jsonschema>=4.26",
 ]
 
 # --- uv resolver constraints --------------------------------------------------

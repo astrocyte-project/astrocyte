@@ -336,6 +336,7 @@ rvc = [
 dev = [
     { name = "httpx" },
     { name = "jinja2" },
+    { name = "jsonschema" },
     { name = "mypy" },
     { name = "pip-audit" },
     { name = "pre-commit" },
@@ -368,6 +369,7 @@ provides-extras = ["agents", "ha", "mcp", "rag", "rvc"]
 dev = [
     { name = "httpx", specifier = ">=0.28" },
     { name = "jinja2", specifier = ">=3.1" },
+    { name = "jsonschema", specifier = ">=4.26" },
     { name = "mypy", specifier = ">=2.3.0" },
     { name = "pip-audit", specifier = ">=2.7" },
     { name = "pre-commit", specifier = ">=4.6.1" },

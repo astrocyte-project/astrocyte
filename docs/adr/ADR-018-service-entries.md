@@ -3,8 +3,8 @@
 ## Status
 
 Accepted. The entry, its checks and `aios services check` are built, and the front
-door's sites and the portal's list are rendered from it. The catalog and the other
-readers follow (see Notes).
+door's sites and the portal's list are rendered from it. The catalog is
+[ADR-019](ADR-019-application-catalog.md). The other readers follow (see Notes).
 
 ## Context
 
@@ -196,8 +196,7 @@ matter most.
 ## Notes
 
 - The guide is [`docs/service-entries.md`](../service-entries.md).
-- Built next, each reading this format: the catalog (#15), the platform interface
-  (#129), deployment-wide tunnels and expiry (#130), sign-in (#132), the backups (#29,
+- Built next, each reading this format: the platform interface (#129), deployment-wide tunnels and expiry (#130), sign-in (#132), the backups (#29,
   #30).
 - The format was tried on the reference deployment's own list before it was fixed: all
   25 services fit. What had no place was the portal's: a container to show the state

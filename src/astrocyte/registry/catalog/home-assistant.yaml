@@ -1,0 +1,17 @@
+name: Home Assistant
+description: Automation, and one place for every device
+icon: home-assistant
+source: https://github.com/home-assistant/core
+licence: Apache-2.0
+checked: 2026.6.4
+port: 8123
+# No OpenID Connect of its own: other sign-ins are add-ons by third parties.
+sign_in: [own]
+backup:
+  by: capture
+  data:
+    - {what: configuration, how: files}
+    # Its default. A recorder moved to another database needs a backup of its own.
+    - {what: recorder history, how: sqlite}
+# Answers without a login, and is not the page a person opens.
+health: {by: page, page: /manifest.json}

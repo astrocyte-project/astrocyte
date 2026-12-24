@@ -62,6 +62,7 @@ All ADRs must be reviewed and approved by the core development team before being
 | [ADR-016](ADR-016-direction-and-graduation.md) | Direction — a Closed Bubble, Proven First on the Reference Deployment | Accepted | 2026-12-17 |
 | [ADR-017](ADR-017-sign-in.md) | Sign-in — Authelia Beside the Front Door | Accepted | 2026-12-17 |
 | [ADR-018](ADR-018-service-entries.md) | Service Entries — One Description per Service | Accepted | 2026-12-23 |
+| [ADR-019](ADR-019-application-catalog.md) | The Catalog — What Is Known About an Application | Accepted | 2026-12-23 |
 
 ## Contributing
 

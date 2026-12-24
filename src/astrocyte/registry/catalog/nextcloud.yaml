@@ -1,0 +1,15 @@
+name: Nextcloud
+description: Files, calendars and contacts
+icon: nextcloud
+source: https://github.com/nextcloud/server
+licence: AGPL-3.0
+checked: 35.0.4
+port: 80
+# OpenID Connect comes from the project's own app, user_oidc.
+sign_in: [openid-connect, own]
+backup:
+  by: capture
+  data:
+    - {what: "the folders config, data, themes and custom_apps", how: files}
+    - {what: database, how: postgres}
+health: {by: page, page: /status.php}
