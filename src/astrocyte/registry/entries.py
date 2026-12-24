@@ -25,20 +25,14 @@ from typing import Annotated, Any, Literal
 
 from pydantic import ConfigDict, Field, IPvAnyNetwork, ValidationError
 
+from astrocyte.core.kinds import Host, Part, Port, Slug, Text, Url, UrlPath
 from astrocyte.registry.apps import catalog, filled_in, nearest
 from astrocyte.registry.parts import (
     Capture,
     Declined,
     DeploymentError,
-    Host,
     PageHealth,
-    Part,
-    Port,
-    Slug,
     StateHealth,
-    Text,
-    Url,
-    UrlPath,
     read_mapping,
 )
 

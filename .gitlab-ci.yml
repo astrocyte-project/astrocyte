@@ -6,6 +6,8 @@
 #   python-test    pytest with the coverage floor (pyproject.toml); the coverage and test reports
 #                  show on the merge request
 #   rvc-vcan       the RV-C bridge against a real SocketCAN interface (vcan0) and a Mosquitto broker
+#   platform       the platform interface's tests against the machine itself: Docker Compose and
+#                  the user's systemd (ADR-020)
 #   web-lint       ESLint, Prettier, tsc, Vitest and vite build in web/
 #   docker-build   the API and Caddy images; the front door's static checks and its rendered sites;
 #                  the coach Compose file for every profile; on main, both images for arm64 (QEMU), what luna runs
@@ -174,6 +176,53 @@ rvc-vcan:
     when: always
     reports:
       junit: vcan.xml
+    expire_in: 14 days
+
+# The tests python-test runs against the machine that is only memory, on this one. Their containers
+# and timers have names of their own and are removed again.
+platform:
+  stage: test
+  extends: [.checks]
+  variables:
+    ASTROCYTE_TEST_PLATFORM: "1"
+  before_script:
+    - !reference [.uv, before_script]
+    - !reference [.docker-plugins, before_script]
+    # The runner's user is not signed in, so its systemd runs only if it lingers. Put back after.
+    - |
+      me="$(id -un)"
+      if [ ! -e "/var/lib/systemd/linger/$me" ]; then
+        touch "$CI_PROJECT_DIR/.lingers-for-this-job"
+        sudo loginctl enable-linger "$me"
+      fi
+      export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+      for i in $(seq 1 30); do
+        systemctl --user show --property=Version >/dev/null 2>&1 && break
+        sleep 1
+      done
+      systemctl --user show --property=Version
+  script:
+    - uv run pytest -m platform --no-cov -v --durations=5 --junitxml=platform.xml
+    # The tests skip themselves when they are not asked for: here that is a failure, never a pass.
+    - |
+      python3 - <<'PY'
+      import sys, xml.etree.ElementTree as ET
+      s = ET.parse("platform.xml").getroot()
+      s = s if s.tag == "testsuite" else s.find("testsuite")
+      ran, skipped = int(s.get("tests", 0)), int(s.get("skipped", 0))
+      print(f"platform tests: {ran} collected, {skipped} skipped")
+      sys.exit(0 if ran > 0 and skipped == 0 else 1)
+      PY
+  after_script:
+    - |
+      if [ -e "$CI_PROJECT_DIR/.lingers-for-this-job" ]; then
+        sudo loginctl disable-linger "$(id -un)"
+        rm "$CI_PROJECT_DIR/.lingers-for-this-job"
+      fi
+  artifacts:
+    when: always
+    reports:
+      junit: platform.xml
     expire_in: 14 days
 
 web-lint:

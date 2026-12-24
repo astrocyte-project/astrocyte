@@ -16,15 +16,12 @@ from typing import Any, Literal
 
 from pydantic import Field, ValidationError
 
+from astrocyte.core.kinds import Part, Port, Text, Url
 from astrocyte.registry.parts import (
     Capture,
     Declined,
     PageHealth,
-    Part,
-    Port,
     StateHealth,
-    Text,
-    Url,
     read_mapping,
 )
 

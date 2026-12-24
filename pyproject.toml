@@ -102,7 +102,37 @@ target-version = "py312"
 src = ["src", "tests"]
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B", "SIM"]
+select = ["E", "F", "I", "UP", "B", "SIM", "TID251"]
+
+# Only an implementation of the platform interface starts a program (ADR-020).
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"subprocess".msg = "Go through astrocyte.platform (ADR-020)."
+"docker".msg = "Go through astrocyte.platform (ADR-020)."
+"podman".msg = "Go through astrocyte.platform (ADR-020)."
+"pty".msg = "Go through astrocyte.platform (ADR-020)."
+"asyncio.subprocess".msg = "Go through astrocyte.platform (ADR-020)."
+"asyncio.create_subprocess_exec".msg = "Go through astrocyte.platform (ADR-020)."
+"asyncio.create_subprocess_shell".msg = "Go through astrocyte.platform (ADR-020)."
+"os.system".msg = "Go through astrocyte.platform (ADR-020)."
+"os.popen".msg = "Go through astrocyte.platform (ADR-020)."
+"os.fork".msg = "Go through astrocyte.platform (ADR-020)."
+"os.posix_spawn".msg = "Go through astrocyte.platform (ADR-020)."
+"os.posix_spawnp".msg = "Go through astrocyte.platform (ADR-020)."
+"os.spawnl".msg = "Go through astrocyte.platform (ADR-020)."
+"os.spawnv".msg = "Go through astrocyte.platform (ADR-020)."
+"os.spawnve".msg = "Go through astrocyte.platform (ADR-020)."
+"os.spawnvp".msg = "Go through astrocyte.platform (ADR-020)."
+"os.execl".msg = "Go through astrocyte.platform (ADR-020)."
+"os.execlp".msg = "Go through astrocyte.platform (ADR-020)."
+"os.execv".msg = "Go through astrocyte.platform (ADR-020)."
+"os.execve".msg = "Go through astrocyte.platform (ADR-020)."
+"os.execvp".msg = "Go through astrocyte.platform (ADR-020)."
+"os.execvpe".msg = "Go through astrocyte.platform (ADR-020)."
+
+[tool.ruff.lint.per-file-ignores]
+"src/astrocyte/platform/linux.py" = ["TID251"]
+# Not part of what is installed.
+"{tests,scripts,deploy}/**" = ["TID251"]
 
 # --- mypy (strict) -----------------------------------------------------------
 [tool.mypy]
@@ -123,6 +153,7 @@ testpaths = ["tests"]
 pythonpath = ["src"]
 addopts = "--cov=astrocyte --cov-report=xml --cov-report=term-missing --cov-fail-under=80"
 markers = [
+    "platform: runs containers and jobs on this machine; only with ASTROCYTE_TEST_PLATFORM=1",
     "vcan: integration test requiring a vcan0 SocketCAN interface and an MQTT broker (Linux; auto-skipped elsewhere)",
 ]
 

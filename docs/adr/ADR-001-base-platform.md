@@ -128,7 +128,7 @@ machines. It has ([ADR-013](ADR-013-multi-node-topology.md),
 - **Linux for now, built so that macOS and Windows can follow.** Everything that
   touches the platform goes through one interface with one implementation per
   platform; code outside an implementation does not call `docker` or
-  `systemctl`.
+  `systemctl` ([ADR-020](ADR-020-platform-interface.md)).
 - **A machine of any system can join** without Astrocyte being installed on it:
   reached, watched and backed up.
 - **A service may be run by its own tool**, with Astrocyte owning its address,

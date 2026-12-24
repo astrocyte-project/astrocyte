@@ -79,6 +79,20 @@ optional at development time.
   need QEMU binfmt handlers (`sudo dnf install qemu-user-static` on Fedora);
   CI covers this on every main push and release regardless.
 
+## The platform interface's tests
+
+`tests/test_platform.py` runs the same tests against every implementation of
+[the platform interface](adr/ADR-020-platform-interface.md). `make test` uses only the
+one in memory. To run them on your machine, with real containers and systemd timers:
+
+```bash
+loginctl enable-linger      # once: your timers then run while you are signed out
+ASTROCYTE_TEST_PLATFORM=1 uv run pytest -m platform --no-cov
+```
+
+They need Docker with Compose 2.21 or later. Everything they make is named
+`aios-test-…` and is removed again.
+
 ## What CI enforces
 
 `.github/workflows/ci.yml` runs on every PR and push to `main`:
@@ -101,7 +115,7 @@ Project management runs from `.gitlab/project.yml` with pm-framework's tools
 
 Day-to-day development is moving to the maintainer's GitLab, where
 `.gitlab-ci.yml` runs the same checks on self-hosted runners (Ubuntu 24.04
-VMs, the shell executor): `python-lint`, `python-test`, `rvc-vcan`,
+VMs, the shell executor): `python-lint`, `python-test`, `rvc-vcan`, `platform`,
 `web-lint`, `docker-build` and `security` on every merge request and on
 `main`, plus the pm-framework's two merge request rules (a Conventional
 title, a `CHANGELOG.md` entry unless the `no-changelog` label is set). The
@@ -110,7 +124,9 @@ coach-sim e2e runs there on a nightly schedule, or by hand with `E2E=1`.
 Every tool those jobs need (uv, Node, Docker's buildx and compose plugins,
 Trivy, QEMU's binfmt image) is pinned in the file's `variables:` and checked
 against its published SHA-256 or digest. The `rvc-vcan` job fails when its
-tests skip themselves, so a missing `vcan0` or broker can't pass as green.
+tests skip themselves, so a missing `vcan0` or broker can't pass as green. So does
+`platform`, which runs the platform interface's tests against the runner's own
+Docker and systemd.
 
 GitHub keeps the public source, the releases and the images: a `v*` tag
 pushed to GitHub still runs `release.yml`, which publishes the amd64 and arm64

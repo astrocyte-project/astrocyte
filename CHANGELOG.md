@@ -17,6 +17,11 @@ Package versions are derived from `v*` git tags (see
   Miniflux, Nextcloud, SilverBullet and Vaultwarden. `aios services catalog` lists them,
   and `aios services check` refuses a sign-in that an application does not offer. Entries
   that name no application are unchanged.
+- **The platform interface** (#129, ADR-020): one place in the code that runs a service,
+  runs a job at its time and keeps a secret, on Linux with Docker Compose and the user's
+  own systemd, and in memory for tests. Both pass the same tests, and Ruff refuses
+  anything else that starts a program. Nothing uses it yet: running the catalog's
+  applications follows.
 
 ### Changed
 
