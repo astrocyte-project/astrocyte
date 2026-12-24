@@ -189,7 +189,7 @@ services:
   # scrapes it + HA's /api/prometheus exporter + the API's /metrics + cAdvisor +
   # node-exporter and writes the samples here. Everything here binds 127.0.0.1 (host network) so nothing is
   # exposed on the coach LAN; Grafana is published by the proxy (`--profile
-  # proxy`) as grafana.<domain>, and VictoriaMetrics deliberately is not.
+  # proxy`) under the name of its entry, and VictoriaMetrics deliberately is not.
   victoriametrics:
     profiles: ["observability"]
     image: victoriametrics/victoria-metrics:v1.111.0
@@ -405,9 +405,9 @@ services:
       start_period: 20s
       retries: 3
 
-  # Caddy: TLS and the names. `<domain>` is the portal; `grafana.<domain>` and
-  # `ha.<domain>` are the two other pages on this node meant for people. The API
-  # and VictoriaMetrics are deliberately not here (ADR-015).
+  # Caddy: TLS and the names. `<domain>` is the portal; every other page comes from
+  # the deployment's service entries (ASTROCYTE_PROXY_SITES). The API and
+  # VictoriaMetrics are deliberately not published (ADR-015).
   #
   # Every variable has a soft default (never `${VAR:?}`): compose interpolates
   # all services whatever profile is active, so a hard guard on a variable only

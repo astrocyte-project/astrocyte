@@ -7,6 +7,9 @@
 # NOT answer are the point: a proxy that serves the portal proves little unless
 # the same run shows it refusing a client outside its list, a name it was not
 # given, and a write to the Docker API.
+#
+# Near the end it gives the front door a service entry for Home Assistant, the way
+# the runbook does (§8.7), which recreates the Caddy container.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -19,6 +22,10 @@ resolve=(
   --resolve localhost:443:127.0.0.1 --resolve localhost:80:127.0.0.1
   --resolve ha.localhost:443:127.0.0.1 --resolve nope.localhost:443:127.0.0.1
 )
+
+# Inside the checkout: the Docker daemon has to see it, and CI's sees the project.
+sites="$(mktemp -d "$PWD/e2e/sites.XXXXXX")"
+trap 'rm -r -- "$sites"' EXIT
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
 
@@ -98,8 +105,35 @@ expect 403 "the socket proxy refuses a write (stop)" -X POST http://127.0.0.1:23
 expect 403 "the socket proxy refuses an exec" -X POST http://127.0.0.1:2375/containers/astrocyte-coach-caddy-1/exec
 expect 403 "the socket proxy refuses the image list" http://127.0.0.1:2375/images/json
 
-# --- Home Assistant behind the proxy, and unchanged on its own port -------------
-expect 200 "Home Assistant answers through the proxy" -L "${resolve[@]}" https://ha.localhost/
+# --- Home Assistant: published by its entry, and unchanged on its own port -------
+expect 404 "Home Assistant is not published without an entry" "${resolve[@]}" https://ha.localhost/
+docker compose exec -T api aios services render front-door /dev/stdin >"$sites/services.caddy" <<'YAML' \
+  || fail "the entry does not render"
+version: 1
+domain: localhost
+networks:
+  this-node: [127.0.0.0/8]
+machines:
+  node: {address: 127.0.0.1}
+services:
+  home-assistant:
+    name: Home Assistant
+    machine: node
+    run_by: astrocyte
+    address: {by: front-door, name: ha, port: 8123, reach: this-node}
+    sign_in: {by: own}
+    backup: {by: none, reason: A test.}
+    health: {by: page, page: /manifest.json}
+YAML
+chmod -R a+rX "$sites"
+ASTROCYTE_PROXY_SITES="$sites" docker compose up -d --no-build --no-deps caddy >/dev/null 2>&1 \
+  || fail "Caddy does not start with the rendered sites"
+for _ in $(seq 1 30); do
+  [ "$(code "${resolve[@]}" https://localhost/)" = "200" ] && break
+  sleep 1
+done
+expect 200 "Home Assistant answers through the proxy, by its entry" -L "${resolve[@]}" https://ha.localhost/
+expect 200 "the portal still answers beside it" "${resolve[@]}" https://localhost/
 expect 200 "Home Assistant still answers on :8123" -L http://127.0.0.1:8123/
 
 # --- the deploy tree stays clean (#68) ------------------------------------------

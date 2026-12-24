@@ -56,8 +56,6 @@ ok "Caddy accepts the example's sites"
 ok "the rendered sites are formatted"
 
 # --- a front door that answers ------------------------------------------------
-# `grafana` is one of the names the Caddyfile serves by itself: the entry's own
-# rule has to come first.
 cat >"$work/entries.yaml" <<YAML
 version: 1
 domain: $domain
@@ -76,7 +74,7 @@ $(entry() { # entry <name> <port> <reach> <sign-in>
 entry open 5001 here own
 entry moved 5002 here own
 entry waiting 5003 here front-door
-entry grafana 5004 elsewhere own)
+entry narrow 5004 elsewhere own)
 YAML
 render "$work/entries.yaml" "$work/sites"
 
@@ -107,14 +105,15 @@ done
 is "a page is passed on" "the service on 5001 200" "$(get open ' %{http_code}')"
 is "a redirect to the service's own address comes back as the front door's" \
   "302 https://moved.$domain/login?next=1" "$(get moved '%{http_code} %header{location}')"
-is "a client outside the entry's network is refused, on a built-in name too" \
-  " 403" "$(get grafana ' %{http_code}')"
+is "a client outside the entry's network is refused" " 403" "$(get narrow ' %{http_code}')"
 got="$(get waiting ' %{http_code}')"
 case "$got" in
   *"the service on"*) fail "a page that waits for sign-in reached its service" ;;
   *" 503") ok "a page that waits for the front door's sign-in is closed" ;;
   *) fail "a page that waits for sign-in: expected 503, got '$got'" ;;
 esac
-is "a name without an entry is not there" " 404" "$(get nothing ' %{http_code}')"
+for name in nothing grafana ha; do
+  is "a name without an entry is not there ($name)" " 404" "$(get "$name" ' %{http_code}')"
+done
 
 echo "front door: rendered sites passed"

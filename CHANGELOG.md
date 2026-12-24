@@ -9,6 +9,15 @@ Package versions are derived from `v*` git tags (see
 
 ## [Unreleased]
 
+### Changed
+
+- **The front door publishes only the portal by itself** (#16). Grafana and Home
+  Assistant are no longer built in: each is published by its service entry, with the
+  entry's own client ranges, and is gone when the entry is. **Before upgrading** a node
+  that has no entries, write those two and set `ASTROCYTE_PROXY_SITES`
+  (`docs/runbooks/coach-node-provisioning.md`, §8.7), or `grafana.<domain>` and
+  `ha.<domain>` answer 404. The example portal no longer links to them.
+
 ## [0.3.8] — 2026-12-23
 
 A deployment can now describe its services in one file. Each entry says where a

@@ -2,16 +2,15 @@
 # ASTROCYTE_PORTAL_CONFIG at its own five files, which can list everything it
 # self-hosts, on whichever machines.
 #
-# A link (`href`) is what a person's browser opens, so it has to be a name that
-# works from their machine: the front door's (`--profile proxy`), built here from
-# HOMEPAGE_VAR_DOMAIN. A tile for something the proxy does not publish carries no
-# link — it still shows the container's state.
+# It has no links: the front door publishes only what the deployment's service
+# entries say (docs/service-entries.md), and `aios services render portal` writes
+# this file, links included, from the same entries. A tile here still shows the
+# container's state.
 #
 # A widget `url` is different: Homepage fetches it itself, on the node, so those
 # stay on loopback.
 - Coach Core:
     - Home Assistant:
-        href: https://ha.{{HOMEPAGE_VAR_DOMAIN}}
         description: Coach automation & telemetry hub
         icon: home-assistant
         server: my-docker
@@ -28,7 +27,6 @@
 
 - Observability:
     - Grafana:
-        href: https://grafana.{{HOMEPAGE_VAR_DOMAIN}}
         description: Dashboards — energy & system health
         icon: grafana
         server: my-docker

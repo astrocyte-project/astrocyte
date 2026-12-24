@@ -3,7 +3,8 @@
 ## Status
 
 Accepted. Amended 2026-12-23 (#16): a deployment's sites are rendered from its service
-entries. See "What #16 changes later".
+entries, and the front door publishes only the portal by itself. See "What #16 changes
+later".
 
 ## Context
 
@@ -50,6 +51,8 @@ pages over HTTPS. This is the first slice of #16.
 | `<domain>` | Homepage, `127.0.0.1:3001` | Links and status; hardened as below |
 | `grafana.<domain>` | Grafana, `127.0.0.1:3000` | Has its own login |
 | `ha.<domain>` | Home Assistant, `127.0.0.1:8123` | Has its own login; `:8123` is unchanged |
+
+(Since 2026-12-23 only the first line is built in; see the amendment below.)
 
 A deployment can add sites of its own from a directory it supplies
 (`ASTROCYTE_PROXY_SITES`). They are imported after the client guard.
@@ -136,9 +139,12 @@ TLS modes. The API does not load configuration into Caddy: the front door then s
 and stays up without Astrocyte, nothing but Caddy's own reload needs its admin
 interface, and a change can be read before it is applied.
 
-A deployment's sites now come before the built-in Grafana and Home Assistant names.
-Behind them, an entry that narrows who reaches one of the two would have been passed
-over. The built-in names go once the reference deployment serves both from its entries.
+**The front door publishes the portal and nothing else by itself.** Grafana and Home
+Assistant were built in until the reference deployment served both from its entries,
+which it has since 2026-12-23. Built in, they were published whether or not anyone had
+decided who may reach them and who signs people in, and removing an entry did not take
+the page away. Now a page is there because an entry says so. The cost is one more step
+on a new node: its file has to name the two (runbook §8.7).
 
 ## Consequences
 

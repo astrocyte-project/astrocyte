@@ -241,11 +241,9 @@ One name for the node's pages, over HTTPS, from every trusted machine and over
 the tailnet — no SSH tunnel. Decision and reasoning:
 [ADR-015](../adr/ADR-015-ingress-and-tls.md).
 
-| Name | Page |
-|------|------|
-| `<domain>` | the portal (Homepage) |
-| `grafana.<domain>` | Grafana (needs `--profile observability`) |
-| `ha.<domain>` | Home Assistant (`:8123` keeps working as before) |
+`<domain>` is the portal (Homepage). Every other page, Grafana and Home Assistant
+included, is `<name>.<domain>` once a service entry says who may reach it and who signs
+people in (§8.7). Home Assistant's own `:8123` keeps working as before.
 
 The API and VictoriaMetrics are **not** published, on purpose.
 
@@ -335,9 +333,8 @@ cannot apply it to a host-networked container.
 ```bash
 docker compose --profile observability --profile proxy --profile portal up -d
 
-curl -s -o /dev/null -w '%{http_code}\n' https://portal.example.com/          # 200
-curl -s -o /dev/null -w '%{http_code}\n' https://grafana.portal.example.com/  # 200 or 302
-curl -s -o /dev/null -w '%{http_code}\n' https://ha.portal.example.com/       # 200
+curl -s -o /dev/null -w '%{http_code}\n' https://portal.example.com/     # 200
+curl -s -o /dev/null -w '%{http_code}\n' https://ha.portal.example.com/  # 404 until §8.7
 ```
 
 Then check what must **not** answer:
@@ -349,10 +346,10 @@ Then check what must **not** answer:
   http://127.0.0.1:2375/containers/x/stop` on the node: 403 — the socket proxy
   answers container reads and nothing else.
 
-### 8.7 Make the portal yours
+### 8.7 Publish the pages, and make the portal yours
 
-The shipped page describes one node. Yours can list everything the site runs:
-put the five files (`bookmarks.yaml`, `docker.yaml`, `services.yaml`,
+The shipped portal describes one node and links to nothing. Yours can list everything
+the site runs: put the five files (`bookmarks.yaml`, `docker.yaml`, `services.yaml`,
 `settings.yaml`, `widgets.yaml`) with the rest of your site's configuration and
 set `ASTROCYTE_PORTAL_CONFIG` to that directory. Do not edit the copies in this
 checkout — the node's tree should stay clean, so that `git status` there means
@@ -363,7 +360,15 @@ to be a name that machine resolves: never `127.0.0.1`.
 
 **From the service entries** (`docs/service-entries.md`): describe what the site runs
 in one file, and render both the portal's `services.yaml` and the front door's sites
-from it. Set `ASTROCYTE_PROXY_SITES` to the directory the sites are written to:
+from it. Start from
+[`services.example.yaml`](../../deploy/coach/config/services.example.yaml): keep
+`home-assistant` and `grafana`, the two pages this stack brings, delete the rest, and
+set `domain` to `ASTROCYTE_PROXY_DOMAIN` and `networks` to your own ranges. Say what is
+true today: until Grafana signs people in through OpenID Connect, its entry says
+`sign_in: {by: own}`.
+
+Create a directory for the sites and set `ASTROCYTE_PROXY_SITES` to it. Run the `up -d`
+of §8.6 once more, so that Caddy gets the directory. From then on, a change is:
 
 ```bash
 aios services check services.yaml
@@ -372,6 +377,8 @@ aios services render portal services.yaml --output homepage/services.yaml
 docker compose exec caddy caddy validate --config /etc/caddy/Caddyfile
 docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile
 ```
+
+Then `https://ha.<domain>/` answers 200 and `https://grafana.<domain>/` 200 or 302.
 
 Validate first: Caddy refuses a wrong file and keeps what it is serving, but a
 restart with that file in place would leave no front door at all. Homepage reads its

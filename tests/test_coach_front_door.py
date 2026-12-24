@@ -131,9 +131,7 @@ def test_caddyfile_guard_runs_before_every_upstream() -> None:
     first_upstream = text.index("reverse_proxy ")
     deployment_sites = text.index("import /etc/caddy/sites.d/*.caddy")
     # Inside `route` the order is literal; outside it Caddy would sort `handle`
-    # ahead of `respond` and the guard would no longer be first. The deployment's
-    # sites come before the built-in names, or an entry that narrows who reaches
-    # one of those would be passed over.
+    # ahead of `respond` and the guard would no longer be first.
     assert route < guard < deployment_sites < first_upstream
 
 
@@ -146,15 +144,15 @@ def test_caddyfile_falls_back_to_loopback() -> None:
     assert "default_bind {$ASTROCYTE_PROXY_BIND:127.0.0.1}" in CADDYFILE.read_text()
 
 
-def test_caddyfile_publishes_only_the_three_pages() -> None:
-    upstreams = re.findall(r"reverse_proxy @\w+ (\S+)", CADDYFILE.read_text())
-    # The portal, Grafana, Home Assistant. Not the API (:8000) and not
-    # VictoriaMetrics (:8428), which has no authentication and can delete series.
-    assert upstreams == ["127.0.0.1:3001", "127.0.0.1:3000", "127.0.0.1:8123"]
+def test_caddyfile_publishes_only_the_portal() -> None:
+    """Every other page needs a service entry: who may reach it, who signs people in."""
+    text = CADDYFILE.read_text()
+    assert re.findall(r"reverse_proxy\s+(.+)", text) == ["@portal 127.0.0.1:3001"]
+    assert "@portal host {$ASTROCYTE_PROXY_DOMAIN:localhost}\n" in text
 
 
-def test_example_portal_has_no_loopback_links() -> None:
-    """A link is opened by someone's browser, on another machine."""
+def test_example_portal_links_to_nothing_the_front_door_does_not_publish() -> None:
+    """Without entries only the portal is published: there is nothing to link."""
     groups = yaml.safe_load((HOMEPAGE / "services.yaml").read_text())
     hrefs = [
         tile["href"]
@@ -164,10 +162,7 @@ def test_example_portal_has_no_loopback_links() -> None:
         for tile in entry.values()
         if "href" in tile
     ]
-    assert hrefs == [
-        "https://ha.{{HOMEPAGE_VAR_DOMAIN}}",
-        "https://grafana.{{HOMEPAGE_VAR_DOMAIN}}",
-    ]
+    assert hrefs == []
 
 
 def test_example_portal_reads_docker_through_the_proxy() -> None:
