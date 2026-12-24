@@ -3,7 +3,7 @@
 ## Status
 
 Accepted. Six applications are in it, and an entry can name one. How an application is
-run follows with the platform interface (#129).
+run was added by [ADR-021](ADR-021-running-an-application.md).
 
 ## Context
 
@@ -61,6 +61,9 @@ OpenID Connect, and the page older guides ask for its health now redirects until
 set up.
 
 ### How an application is run is not in it yet
+
+> **Amended 2026-12-24**: it is now, as the key `run`
+> ([ADR-021](ADR-021-running-an-application.md)).
 
 Images, volumes, companion databases and secrets have no reader until something here
 runs an application (#129, #45). Written down before that, they would age unseen: nothing

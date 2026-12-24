@@ -8,6 +8,7 @@ project and a systemd unit are both named ``aios-<name>``.
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import json
 import os
 import re
@@ -92,12 +93,28 @@ class LinuxPlatform(Platform):
     def _apply(self, workload: Workload) -> None:
         at = self._at("services", workload.name)
         at.mkdir(mode=0o700, parents=True, exist_ok=True)
+        files = {
+            self._file(workload.name, text): text
+            for container in workload.containers.values()
+            for text in container.files.values()
+        }
+        for file, text in files.items():
+            file.parent.mkdir(mode=0o700, exist_ok=True)
+            _write(file, text, mode=0o555)
         _write(at / "workload.json", workload.model_dump_json(indent=2))
         _write(at / "compose.yaml", self._compose_file(workload))
         (at / "stopped").unlink(missing_ok=True)
         self._compose(
             workload.name, "up", "--detach", "--remove-orphans", seconds=_LONG
         )
+        for file in (at / "files").glob("*"):
+            if file not in files:
+                file.unlink()
+
+    def _file(self, service: str, text: str) -> Path:
+        """Named after what is in it, so Compose sees a change and starts anew."""
+        name = hashlib.sha256(text.encode()).hexdigest()
+        return self._at("services", service) / "files" / name
 
     def _compose_file(self, workload: Workload) -> str:
         volumes = {n for c in workload.containers.values() for n in c.data.values()}
@@ -134,7 +151,14 @@ class LinuxPlatform(Platform):
                     {"type": "volume", "source": name, "target": folder}
                     for folder, name in container.data.items()
                 ),
-                *(self._secret_mount(name) for name in used),
+                *(
+                    _mount(self._file(workload.name, text), path)
+                    for path, text in container.files.items()
+                ),
+                *(
+                    _mount(self._at("secrets", name), f"{_SECRETS_INSIDE}/{name}")
+                    for name in used
+                ),
             ],
             # A changed secret changes this, so Compose starts the container anew.
             "labels": {
@@ -157,21 +181,12 @@ class LinuxPlatform(Platform):
         }
         if container.command:
             service["command"] = [_literal(word) for word in container.command]
+        if container.shared_memory_mb:
+            service["shm_size"] = f"{container.shared_memory_mb}m"
         if container.check:
             check = ["CMD", *map(_literal, container.check)]
             service["healthcheck"] = {"test": check, **self.timing}
         return service
-
-    def _secret_mount(self, name: str) -> dict[str, Any]:
-        return {
-            "type": "bind",
-            "source": _literal(str(self._at("secrets", name))),
-            "target": f"{_SECRETS_INSIDE}/{name}",
-            "read_only": True,
-            # Compose's own `secrets` sets no SELinux label. Neither does a mount
-            # with `create_host_path: false`: that one drops the label unsaid.
-            "bind": {"selinux": "z"},
-        }
 
     def _compose(self, service: str, *words: str, seconds: float = 120) -> str:
         file = self._at("services", service) / "compose.yaml"
@@ -197,8 +212,12 @@ class LinuxPlatform(Platform):
         # Without `--volumes`: the data stays.
         self._compose(service, "down", "--remove-orphans")
         at = self._at("services", service)
+        for file in at.glob("files/*"):
+            file.unlink()
         for name in ("stopped", "compose.yaml", "workload.json"):
             (at / name).unlink(missing_ok=True)
+        with contextlib.suppress(FileNotFoundError):
+            (at / "files").rmdir()
         at.rmdir()
 
     def state(self, service: str) -> ServiceState:
@@ -282,6 +301,9 @@ class LinuxPlatform(Platform):
         # Fails when there is nothing to clean, as for a job that is not `At`.
         with contextlib.suppress(PlatformError):
             _systemctl("clean", "--what=state", f"{unit}.timer")
+        # systemd lists a unit that failed until it is told to forget that.
+        with contextlib.suppress(PlatformError):
+            _systemctl("reset-failed", f"{unit}.service")
         for kind in ("service", "timer"):
             (self._units / f"{unit}.{kind}").unlink(missing_ok=True)
         _systemctl("daemon-reload")
@@ -427,6 +449,19 @@ def _write(file: Path, text: str, mode: int = 0o600, always: bool = False) -> bo
         os.fsync(to.fileno())
     new.replace(file)
     return True
+
+
+def _mount(file: Path, inside: str) -> dict[str, Any]:
+    """A file of the machine, to be read in a container."""
+    return {
+        "type": "bind",
+        "source": _literal(str(file)),
+        "target": _literal(inside),
+        "read_only": True,
+        # Compose's own `secrets` sets no SELinux label. Neither does a mount
+        # with `create_host_path: false`: that one drops the label unsaid.
+        "bind": {"selinux": "z"},
+    }
 
 
 def _literal(text: str) -> str:

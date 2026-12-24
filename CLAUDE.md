@@ -47,10 +47,10 @@ Single installable package `astrocyte` (`src/` layout, [ADR-008](docs/adr/ADR-00
 | `src/astrocyte/agents/` | **Runtime product agents** (LlamaIndex FunctionAgents), e.g. `coach.py`. Distinct from the dev personas in `.github/agents/` — see `AI_STRATEGY.md` |
 | `src/astrocyte/mcp/` | `AstrocyteMCP` base class (FastMCP + policy enforcement), [ADR-007](docs/adr/ADR-007-mcp-architecture.md) |
 | `src/astrocyte/ha/` | Home Assistant client + MCP server (`/mcp/ha`); HA is the hardware abstraction layer, [ADR-011](docs/adr/ADR-011-home-assistant-hardware-layer.md) |
-| `src/astrocyte/registry/` | Service entries: the models and checks of a deployment's file, [ADR-018](docs/adr/ADR-018-service-entries.md) ([guide](docs/service-entries.md)); the catalog of applications in `catalog/`, [ADR-019](docs/adr/ADR-019-application-catalog.md) |
+| `src/astrocyte/registry/` | Service entries: the models and checks of a deployment's file, [ADR-018](docs/adr/ADR-018-service-entries.md) ([guide](docs/service-entries.md)); the catalog of applications in `catalog/`, [ADR-019](docs/adr/ADR-019-application-catalog.md), and running one from its entry in `run.py`, [ADR-021](docs/adr/ADR-021-running-an-application.md) |
 | `src/astrocyte/platform/` | The one place that touches the machine: runs services and jobs, keeps secrets. The interface, Linux (Docker Compose, the user's systemd) and one in memory for tests, [ADR-020](docs/adr/ADR-020-platform-interface.md). Nothing else in `src/` starts a program; Ruff refuses it |
 | `src/astrocyte/rvc/` | RV-C CAN telemetry: typed decoder + `astro-rvc-bridge` (SocketCAN↔MQTT), [ADR-012](docs/adr/ADR-012-rvc-telemetry-architecture.md) |
-| `src/astrocyte/cli/` | The `aios` CLI (argparse; talks to the API over HTTP) |
+| `src/astrocyte/cli/` | The `aios` CLI (argparse; talks to the API over HTTP, and `aios services` to the machine it runs on) |
 | `web/` | React 19 + Vite + TypeScript + Zustand SPA (Node 24) |
 | `deploy/{coach,gpu,vps}/` | Per-node Compose stacks (the coach is the reference deployment) |
 | `docs/adr/`, `docs/runbooks/` | Decision records and operator runbooks |
@@ -103,7 +103,7 @@ Run the CLI: `uv run aios --version`.
 
 - **ADRs** (`docs/adr/`) are the decision-record format for significant
   architectural changes. Copy `docs/adr/template.md`, use the next free number
-  (**check the directory** — currently the next free is ADR-021), and land the
+  (**check the directory** — currently the next free is ADR-022), and land the
   ADR **inside the implementation PR** that realizes it (repo precedent).
   *Amend* an accepted ADR (as ADR-012 was) rather than rewriting it.
 - **Project management** ([ADR-009](docs/adr/ADR-009-project-management.md),

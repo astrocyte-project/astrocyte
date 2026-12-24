@@ -20,8 +20,15 @@ Package versions are derived from `v*` git tags (see
 - **The platform interface** (#129, ADR-020): one place in the code that runs a service,
   runs a job at its time and keeps a secret, on Linux with Docker Compose and the user's
   own systemd, and in memory for tests. Both pass the same tests, and Ruff refuses
-  anything else that starts a program. Nothing uses it yet: running the catalog's
-  applications follows.
+  anything else that starts a program.
+- **Astrocyte runs applications from the catalog** (#129, ADR-021): Immich, Miniflux,
+  Nextcloud, SilverBullet and Vaultwarden, each with its database and whatever else it
+  needs. The entry says which `version`; there is no default, so an update of Astrocyte
+  never updates an application. `aios services start` starts one on the machine it runs
+  on and waits until its health page answers; `stop`, `remove`, `status` and `logs` do
+  what they say, and removing keeps the data. Passwords between containers are made, and
+  one that a person needs is asked for with `aios services secret`. Home Assistant
+  follows (#45).
 
 ### Changed
 

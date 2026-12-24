@@ -10,19 +10,19 @@ import argparse
 import asyncio
 import json
 import sys
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
 import httpx
 
 from astrocyte import __version__
+from astrocyte.cli import services
+from astrocyte.cli.services import read_deployment, reading
 from astrocyte.core.config import get_settings
 from astrocyte.registry import (
     Deployment,
-    DeploymentError,
     catalog,
-    load_deployment,
     render,
 )
 
@@ -66,10 +66,10 @@ def build_parser() -> argparse.ArgumentParser:
     )
     ask.add_argument("question", help="Natural-language question about the coach.")
 
-    services = subparsers.add_parser(
+    entries = subparsers.add_parser(
         "services", help="The deployment's service entries (ADR-018)."
     )
-    services_sub = services.add_subparsers(dest="services_command", required=True)
+    services_sub = entries.add_subparsers(dest="services_command", required=True)
     check = services_sub.add_parser(
         "check", help="Check a deployment's entries and say what is wrong."
     )
@@ -79,6 +79,7 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         help="The deployment's file; ASTROCYTE_SERVICES_FILE when omitted.",
     )
+    services.add_commands(services_sub)
     services_sub.add_parser(
         "catalog", help="List the applications an entry can name with `app`."
     )
@@ -197,30 +198,8 @@ def _cmd_rv_ask(question: str) -> int:
     return 0
 
 
-def _read_deployment(file: Path | None) -> tuple[Path, Deployment] | int:
-    """The deployment's file, or the exit code after saying what is wrong."""
-    path = file or get_settings().services_file
-    if path is None:
-        print("Name a file, or set ASTROCYTE_SERVICES_FILE.", file=sys.stderr)
-        return 2
-    return _reading(path, lambda: (path, load_deployment(path)))
-
-
-def _reading[T](path: Path, read: Callable[[], T]) -> T | int:
-    try:
-        return read()
-    except OSError as exc:
-        print(f"{path}: {exc.strerror}", file=sys.stderr)
-        return 2
-    except DeploymentError as exc:
-        for problem in exc.problems:
-            print(problem, file=sys.stderr)
-        print(f"{path}: {len(exc.problems)} problem(s)", file=sys.stderr)
-        return 1
-
-
 def _cmd_services_check(file: Path | None) -> int:
-    found = _read_deployment(file)
+    found = read_deployment(file)
     if isinstance(found, int):
         return found
     path, deployment = found
@@ -232,7 +211,7 @@ def _cmd_services_check(file: Path | None) -> int:
 
 
 def _cmd_services_render(args: argparse.Namespace) -> int:
-    found = _read_deployment(args.file)
+    found = read_deployment(args.file)
     if isinstance(found, int):
         return found
     _, deployment = found
@@ -246,7 +225,7 @@ def _cmd_services_render(args: argparse.Namespace) -> int:
     else:
         widgets: dict[str, Any] | int = {}
         if args.widgets:
-            widgets = _reading(
+            widgets = reading(
                 args.widgets, lambda: render.load_widgets(args.widgets, deployment)
             )
         if isinstance(widgets, int):
@@ -296,6 +275,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _cmd_services_schema()
     if args.command == "services" and args.services_command == "render":
         return _cmd_services_render(args)
+    if args.command == "services":
+        return services.run(args)
     # No subcommand (or bare `rv`): show help so the CLI is self-describing.
     parser.print_help()
     return 0

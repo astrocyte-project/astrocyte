@@ -11,3 +11,11 @@ backup:
   data:
     - {what: its data folder, how: files}
 health: {by: page, page: /.instance}
+run:
+  opens: app
+  containers:
+    app:
+      # `3.0.1-slim` is the same without a browser inside, which only its scripts use.
+      image: ghcr.io/silverbulletmd/silverbullet:{version}
+      data: {/data: notes}
+  first_visitor_owns_it: true

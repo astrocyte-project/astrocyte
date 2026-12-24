@@ -25,7 +25,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import ConfigDict, Field, IPvAnyNetwork, ValidationError
 
-from astrocyte.core.kinds import Host, Part, Port, Slug, Text, Url, UrlPath
+from astrocyte.core.kinds import Host, Part, Port, Slug, Text, Url, UrlPath, Version
 from astrocyte.registry.apps import catalog, filled_in, nearest
 from astrocyte.registry.parts import (
     Capture,
@@ -141,6 +141,8 @@ class Service(Part):
 
     # The application, when the catalog has it.
     app: Slug | None = None
+    # The version of the application to run. Astrocyte never picks one by itself.
+    version: Version | None = None
     name: Text
     machine: Slug
     run_by: Literal["astrocyte", "own-tool", "nobody"]
@@ -245,6 +247,8 @@ def _in_plain_words(error: Any) -> str:
     if kind == "missing":
         hint = _MISSING.get(key)
         return f"{place}: missing" + (f": {hint}" if hint else "")
+    if kind == "string_type" and key == "version" and len(where) > 1:
+        return f"{place}: put it in quotes, or 1.10 is read as 1.1"
     if kind == "extra_forbidden":
         return f"{place}: no such key here"
     if kind == "union_tag_not_found":
@@ -307,6 +311,8 @@ def _conflicts(deployment: Deployment) -> Iterator[str]:
             yield f"{at}.sign_in: the front door guards only an address it serves"
         if service.sign_in.by == "openid-connect" and address is None:
             yield f"{at}.sign_in: nobody can sign in to a service with no address"
+        if service.version and not service.app:
+            yield f"{at}.version: only for an `app` from the catalog"
         app = catalog()[service.app] if service.app else None
         if app and service.sign_in.by in {"openid-connect", "own"} - set(app.sign_in):
             offers = ", ".join([*app.sign_in, "front-door"])

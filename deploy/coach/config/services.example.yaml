@@ -47,8 +47,10 @@ services:
   # The shortest entry there is: what only this deployment can decide.
   passwords:
     app: vaultwarden
+    version: "1.38.0"
     machine: server
-    address: {by: front-door, name: passwords, port: 8222, reach: everywhere}
+    # `aios services start` has it answer here, so it is an IP address and not a name.
+    address: {by: front-door, name: passwords, host: 192.0.2.30, port: 8222, reach: everywhere}
     sign_in: {by: own}
     tile: {group: Home}
 

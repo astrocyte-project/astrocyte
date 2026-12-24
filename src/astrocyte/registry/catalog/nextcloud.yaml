@@ -13,3 +13,58 @@ backup:
     - {what: "the folders config, data, themes and custom_apps", how: files}
     - {what: database, how: postgres}
 health: {by: page, page: /status.php}
+run:
+  opens: app
+  containers:
+    app:
+      image: docker.io/library/nextcloud:{version}-apache
+      environment: &settings
+        POSTGRES_HOST: database
+        POSTGRES_USER: nextcloud
+        POSTGRES_DB: nextcloud
+        NEXTCLOUD_ADMIN_USER: admin
+        # The names it answers to. By the second one its health page is asked for.
+        NEXTCLOUD_TRUSTED_DOMAINS: "{host} {address}"
+        REDIS_HOST: cache
+        # Behind the front door: links are to its name, over https. The front door's
+        # requests come from the bridge between the machine and the container.
+        OVERWRITEPROTOCOL: https
+        OVERWRITECLIURL: "{url}"
+        TRUSTED_PROXIES: 172.16.0.0/12
+        # Else it believes an X-Real-IP that the client itself may have sent.
+        APACHE_DISABLE_REWRITE_IP: "1"
+      secrets: {POSTGRES_PASSWORD_FILE: database, NEXTCLOUD_ADMIN_PASSWORD_FILE: admin}
+      data: {/var/www/html: files}
+      files:
+        # It notes its names when it is installed. This has it follow the entry.
+        /docker-entrypoint-hooks.d/before-starting/names.sh: |
+          #!/bin/sh -e
+          place=1
+          for name in $NEXTCLOUD_TRUSTED_DOMAINS; do
+            php occ config:system:set trusted_domains "$place" --value="$name"
+            place=$((place + 1))
+          done
+      needs: [database, cache]
+    # Its background jobs, every five minutes.
+    jobs:
+      image: docker.io/library/nextcloud:{version}-apache
+      command: [/cron.sh]
+      environment: *settings
+      data: {/var/www/html: files}
+      needs: [database, cache]
+    database:
+      image: docker.io/library/postgres:17-bookworm
+      environment: {POSTGRES_USER: nextcloud, POSTGRES_DB: nextcloud}
+      secrets: {POSTGRES_PASSWORD_FILE: database}
+      data: {/var/lib/postgresql/data: database}
+      check: [pg_isready, --host=127.0.0.1, --username=nextcloud]
+    cache:
+      image: docker.io/valkey/valkey:9-alpine
+      # Locks and sessions: nothing to keep.
+      command: [valkey-server, --save, "", --appendonly, "no"]
+      check: [valkey-cli, ping]
+  secrets:
+    database: {by: astrocyte}
+    admin:
+      by: person
+      what: a password for its first account `admin` (10 characters or more)

@@ -8,6 +8,8 @@ Nothing outside an implementation starts a program. Ruff holds the source to tha
 (``banned-api`` in ``pyproject.toml``).
 """
 
+import sys
+
 from astrocyte.platform.base import (
     At,
     Condition,
@@ -38,4 +40,14 @@ __all__ = [
     "ServiceState",
     "State",
     "Workload",
+    "this_machine",
 ]
+
+
+def this_machine() -> Platform:
+    """The implementation for the machine this runs on."""
+    if sys.platform != "linux":
+        raise PlatformError(f"Astrocyte cannot run services on {sys.platform} yet")
+    from astrocyte.platform.linux import LinuxPlatform
+
+    return LinuxPlatform()

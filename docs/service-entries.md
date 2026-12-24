@@ -10,8 +10,8 @@ this repository. A whole example, with every choice in it, is
 [`services.example.yaml`](../deploy/coach/config/services.example.yaml).
 
 > **What reads it today:** the front door and the portal, through
-> [`aios services render`](#rendering). The sign-in and the backups follow, each in
-> its own issue.
+> [`aios services render`](#rendering), and what [starts a service](#running-a-service).
+> The sign-in and the backups follow, each in its own issue.
 
 ## Checking a file
 
@@ -65,6 +65,42 @@ Rendering changes no running service: reload Caddy afterwards
     username: "{{HOMEPAGE_VAR_GRAFANA_USER}}"
     password: "{{HOMEPAGE_VAR_GRAFANA_PASSWORD}}"
   ```
+
+## Running a service
+
+Astrocyte runs applications [from the catalog](#from-the-catalog): Immich, Miniflux,
+Nextcloud, SilverBullet and Vaultwarden. The reasons are in
+[ADR-021](adr/ADR-021-running-an-application.md).
+
+```bash
+export ASTROCYTE_SERVICES_FILE=services.yaml ASTROCYTE_MACHINE=node
+aios services secret feeds admin   # only if `start` asks for it
+aios services start feeds          # start it, or change it to what its entry says now
+aios services status               # every service here, or the parts of one: status feeds
+aios services logs feeds database  # what one part wrote
+aios services stop feeds           # until it is started again
+aios services remove feeds         # its data and its secrets stay
+```
+
+The entry has to say which `version` to run, in quotes if it is a number. To update an
+application, change it and `start` again. **Make a backup first**: Astrocyte does not
+yet, and most applications cannot go back.
+
+- **Run it on the machine itself**, as the user the services are to belong to. That
+  machine needs Docker with Compose, and the user the right to use it. `ASTROCYTE_MACHINE`
+  says which of `machines` it is; a service of another one is refused.
+- **It answers where the front door looks for it**: the machine's `address`, or the
+  entry's `host`, at `port`. That has to be an IP address. If the machine is known by a
+  name, give its IP address as `host`. On an address that others can reach, have the
+  machine's firewall let only the front door in.
+- **Open Immich and SilverBullet right after their first start.** They belong to whoever
+  sets them up first.
+- **Vaultwarden** takes no sign-ups: invite people on its page `/admin`, which the
+  password you gave it opens.
+- **Nextcloud and Miniflux** start with an account `admin` and the password you gave.
+  Change it there later; giving another one here changes nothing.
+
+Its data is in volumes named `aios-<service>_…`, and Astrocyte never deletes them.
 
 ## The smallest file
 
@@ -132,7 +168,7 @@ services:
 
 - **From the catalog when left out:** `name`, `run_by` (`astrocyte`), the address's
   `port`, `backup`, `health`, and the tile's `description` and `icon`.
-- **Never from the catalog:** `machine`, who can `reach` it and `sign_in`. A sign-in that
+- **Never from the catalog:** the `version` to run, `machine`, who can `reach` it and `sign_in`. A sign-in that
   the application does not offer is refused.
 - **What the entry says counts, a whole part at a time.** An application that keeps its
   data somewhere else needs its own `backup`, with everything in it. Compare the
@@ -152,6 +188,7 @@ Every part that is a choice says which one with `by`.
 | Part | If left out | Choices |
 |---|---|---|
 | `app` | everything is written out | An application [from the catalog](#from-the-catalog), which then answers for some of the parts below |
+| `version` | `start` refuses it | The version of the `app` to [run](#running-a-service) |
 | `name` | refused | What a person calls it |
 | `machine` | refused | One of `machines` |
 | `run_by` | refused | `astrocyte`; `own-tool`, when something else starts and stops it; `nobody`, for a device that is only reached |

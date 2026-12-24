@@ -68,11 +68,16 @@ class Container(Part):
     secrets: dict[Variable, Slug] = Field(default_factory=dict)
     # A folder inside, and the name of the data that is kept there.
     data: dict[Folder, Slug] = Field(default_factory=dict)
+    # A file inside, and what is in it. It can be read and run there, not changed.
+    # Never a secret: it is part of the description.
+    files: dict[Folder, str] = Field(default_factory=dict)
     ports: tuple[Published, ...] = ()
     # The containers that have to be well before this one starts.
     needs: tuple[Slug, ...] = ()
     # Run inside: it is well while this succeeds. Without one, the image's own.
     check: Command = ()
+    # What its processes can share, when the platform's usual amount is too little.
+    shared_memory_mb: Annotated[int, Field(ge=1)] | None = None
 
 
 class Workload(Part):
@@ -89,6 +94,8 @@ class Workload(Part):
                 if need not in self.containers:
                     raise ValueError(f"{id_} needs '{need}', which is not here")
             if both := container.secrets.keys() & container.environment.keys():
+                raise ValueError(f"{id_}: {min(both)} is given twice")
+            if both := container.data.keys() & container.files.keys():
                 raise ValueError(f"{id_}: {min(both)} is given twice")
             for port in container.ports:
                 if (port.address, port.outside) in taken:

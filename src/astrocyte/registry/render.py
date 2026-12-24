@@ -29,7 +29,7 @@ def _header(what: str) -> str:
     )
 
 
-def _upstream(deployment: Deployment, service: Service, at: FrontDoorAddress) -> str:
+def upstream(deployment: Deployment, service: Service, at: FrontDoorAddress) -> str:
     """Where the front door finds the service, as an address without a path."""
     host = at.host or deployment.machines[service.machine].address
     return f"{at.scheme}://{f'[{host}]' if ':' in host else host}:{at.port}"
@@ -75,7 +75,7 @@ def _site(
         lines.append(f'\trespond "{_CLOSED}" 503')
     else:
         lines += [
-            f"\treverse_proxy {_upstream(deployment, service, at)} {{",
+            f"\treverse_proxy {upstream(deployment, service, at)} {{",
             f'\t\theader_down Location "{_own_address(deployment, service, at)}"'
             f' "https://{name}$1"',
         ]
@@ -97,7 +97,7 @@ def _own_address(deployment: Deployment, service: Service, at: FrontDoorAddress)
     enough to know it by; on the scheme's usual port the host has to match too.
     """
     if at.port == _DEFAULT_PORTS[at.scheme]:
-        host = urlsplit(_upstream(deployment, service, at)).netloc
+        host = urlsplit(upstream(deployment, service, at)).netloc
         host = re.escape(host.removesuffix(f":{at.port}"))
         return f"^https?://{host}(?::{at.port})?([/?#]|$)"
     return f"^https?://[^/]+:{at.port}([/?#]|$)"
@@ -149,7 +149,7 @@ def _tile(deployment: Deployment, service: Service, widget: Any) -> dict[str, An
     if isinstance(service.address, FrontDoorAddress):
         path = service.address.path.removeprefix("/")
         link = f"https://{service.address.name}.{deployment.domain}/{path}"
-        root = _upstream(deployment, service, service.address)
+        root = upstream(deployment, service, service.address)
     elif service.address is not None:
         link = service.address.url
         parts = urlsplit(link)

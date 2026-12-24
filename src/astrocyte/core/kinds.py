@@ -67,6 +67,9 @@ Page = Annotated[
         "a path that starts with / or a whole http or https address",
     ),
 ]
+Version = Annotated[
+    str, *matching(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}", "a version, as in 1.2.3")
+]
 Port = Annotated[int, Field(ge=1, le=65535)]
 
 

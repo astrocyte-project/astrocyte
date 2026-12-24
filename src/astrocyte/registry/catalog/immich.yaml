@@ -13,3 +13,41 @@ backup:
     - {what: "originals: the folders library, upload and profile", how: files}
     - {what: database, how: postgres}
 health: {by: page, page: /api/server/ping}
+run:
+  opens: app
+  containers:
+    app:
+      image: ghcr.io/immich-app/immich-server:v{version}
+      environment:
+        DB_HOSTNAME: database
+        DB_USERNAME: immich
+        DB_DATABASE_NAME: immich
+        REDIS_HOSTNAME: cache
+        IMMICH_MACHINE_LEARNING_URL: http://recognition:3003
+        IMMICH_TRUSTED_PROXIES: 172.16.0.0/12
+      secrets: {DB_PASSWORD_FILE: database}
+      data: {/data: photos}
+      needs: [database, cache]
+    # Finds faces, and photos by what is in them.
+    recognition:
+      image: ghcr.io/immich-app/immich-machine-learning:v{version}
+      # Models it has downloaded.
+      data: {/cache: models}
+    database:
+      # Its own build: PostgreSQL with the extension it searches with.
+      image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0
+      environment:
+        POSTGRES_USER: immich
+        POSTGRES_DB: immich
+        POSTGRES_INITDB_ARGS: --data-checksums
+      secrets: {POSTGRES_PASSWORD_FILE: database}
+      data: {/var/lib/postgresql/data: database}
+      check: [pg_isready, --host=127.0.0.1, --username=immich]
+      shared_memory_mb: 128
+    cache:
+      image: docker.io/valkey/valkey:9-alpine
+      command: [valkey-server, --save, "", --appendonly, "no"]
+      check: [valkey-cli, ping]
+  secrets:
+    database: {by: astrocyte}
+  first_visitor_owns_it: true

@@ -4,7 +4,8 @@
 
 Accepted. The interface and two implementations are built: Linux, and one in memory for
 tests. Its first reader is the part of the catalog that says how an application is run
-(#129, #45).
+([ADR-021](ADR-021-running-an-application.md)), which also gave a container `files` and
+`shared_memory_mb`.
 
 ## Context
 

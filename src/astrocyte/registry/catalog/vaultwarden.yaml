@@ -12,3 +12,18 @@ backup:
     - {what: vault, how: sqlite}
     - {what: "attachments, sends, the signing key and config.json", how: files}
 health: {by: page, page: /alive}
+run:
+  opens: app
+  containers:
+    app:
+      image: docker.io/vaultwarden/server:{version}
+      environment:
+        DOMAIN: "{url}"
+        # Else whoever reaches the page can have an account. Invite people at /admin.
+        SIGNUPS_ALLOWED: "false"
+      secrets: {ADMIN_TOKEN_FILE: admin}
+      data: {/data: vault}
+  secrets:
+    admin:
+      by: person
+      what: a long password for its admin page, where people are invited

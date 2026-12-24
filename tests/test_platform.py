@@ -55,6 +55,7 @@ SHOWS_WORD = _sh(f'printf "%s\\n" "$0"; {_STAY}', AWKWARD)
 # As a user that owns nothing, as most images run.
 SHOWS_SECRET = _sh(f'su -s /bin/sh nobody -c "cat $TOKEN_FILE"; {_STAY}')
 COUNTS = _sh(f"echo x >>/kept/starts; wc -l </kept/starts; {_STAY}")
+SHOWS_FILE = _sh(f"/etc/given/run.sh; cat /etc/given/text; {_STAY}")
 GOOD, BAD = ("true",), ("false",)
 JOB_WRITES = _sh('printf "%s|%s|" "$0" "$VALUE"; cat "$TOKEN_FILE"', AWKWARD)
 JOB_FAILS = _sh("echo tried; exit 3")
@@ -71,6 +72,8 @@ def _behaves(program: Program) -> Outcome:
         return Outcome(AWKWARD + "\n")
     if command == SHOWS_SECRET:
         return Outcome(program.secrets["TOKEN_FILE"])
+    if command == SHOWS_FILE:
+        return Outcome("ran\n" + program.files["/etc/given/text"])
     if command == COUNTS:
         kept = program.data["/kept"]
         kept["starts"] = kept.get("starts", "") + "x\n"
@@ -208,6 +211,16 @@ def test_values_arrive_as_they_were_written(platform: Platform, name: str) -> No
     _shows(platform, name, AWKWARD + "\n")
     platform.apply(_one(name, command=SHOWS_WORD))
     _shows(platform, name, AWKWARD + "\n")
+
+
+def test_a_container_gets_its_files_and_changed_ones(
+    platform: Platform, name: str
+) -> None:
+    run = "#!/bin/sh\necho ran\n"
+    for text in (f"first {AWKWARD}\n", "second\n"):
+        files = {"/etc/given/run.sh": run, "/etc/given/text": text}
+        platform.apply(_one(name, command=SHOWS_FILE, files=files))
+        _until(lambda text=text: platform.logs(name, "app") == f"ran\n{text}")  # type: ignore[misc]
 
 
 def test_a_container_that_ends_is_unwell(platform: Platform, name: str) -> None:
@@ -418,6 +431,17 @@ def test_a_port_answers_on_the_machine_only(linux: LinuxPlatform, name: str) -> 
     ]
 
 
+def test_no_file_is_left_behind(linux: LinuxPlatform, name: str) -> None:
+    kept = linux._home / "services" / name
+    for text in ("one", "two"):
+        linux.apply(_one(name, files={"/etc/given": text}))
+        assert [f.read_text() for f in (kept / "files").iterdir()] == [text]
+    linux.apply(_one(name))
+    assert list((kept / "files").iterdir()) == []
+    linux.remove(name)
+    assert not kept.exists()
+
+
 def test_nothing_is_left_of_a_container_left_out(
     linux: LinuxPlatform, name: str
 ) -> None:
@@ -452,6 +476,14 @@ def test_a_timer_knows_its_next_run(linux: LinuxPlatform, name: str) -> None:
     linux.schedule(_job(name, when=Every(minutes=15)))
     assert _shown(f"aios-{name}.timer", "NextElapseUSecRealtime") == ""
     assert _shown(f"aios-{name}.timer", "NextElapseUSecMonotonic") != "infinity"
+
+
+def test_systemd_forgets_a_job_that_failed(linux: LinuxPlatform, name: str) -> None:
+    linux.schedule(_job(name, JOB_FAILS))
+    linux.run_now(name)
+    assert _shown(f"aios-{name}.service", "ActiveState") == "failed"
+    linux.unschedule(name)
+    assert _shown(f"aios-{name}.service", "ActiveState") == "inactive"
 
 
 def test_a_job_without_its_program_is_refused(linux: LinuxPlatform, name: str) -> None:
@@ -493,6 +525,18 @@ def test_the_compose_file_has_no_secret_in_it(tmp_path: Path) -> None:
         "TOKEN_FILE": "/run/secrets/token",
     }
     assert [v["target"] for v in app["volumes"]] == ["/kept", "/run/secrets/token"]
+
+
+def test_shared_memory_is_asked_for_only_when_it_is_said(tmp_path: Path) -> None:
+    linux = LinuxPlatform(tmp_path)
+    for said, written in ((None, None), (128, "128m")):
+        text = linux._compose_file(_one("photos", shared_memory_mb=said))
+        assert yaml.safe_load(text)["services"]["app"].get("shm_size") == written
+
+
+def test_a_path_is_given_once() -> None:
+    with pytest.raises(ValidationError, match="/a is given twice"):
+        _one("photos", data={"/a": "kept"}, files={"/a": "text"})
 
 
 def test_the_unit_of_a_job(tmp_path: Path) -> None:

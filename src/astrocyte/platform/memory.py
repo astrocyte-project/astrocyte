@@ -36,6 +36,8 @@ class Program:
     secrets: Mapping[str, str] = field(default_factory=dict)
     # By folder: the files in it, which the program may change.
     data: Mapping[str, dict[str, str]] = field(default_factory=dict)
+    # By path: what is in a file it was given.
+    files: Mapping[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -101,6 +103,7 @@ class MemoryPlatform(Platform):
                 folder: self._data.setdefault((service, name), {})
                 for folder, name in container.data.items()
             },
+            container.files,
         )
         as_started = (container, program)
         if (

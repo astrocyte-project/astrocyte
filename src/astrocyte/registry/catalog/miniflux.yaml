@@ -11,3 +11,30 @@ backup:
   data:
     - {what: database, how: postgres}
 health: {by: page, page: /healthcheck}
+run:
+  opens: app
+  containers:
+    app:
+      image: docker.io/miniflux/miniflux:{version}
+      environment:
+        BASE_URL: "{url}"
+        RUN_MIGRATIONS: "1"
+        # Made at the first start only. Without it nobody could sign in.
+        CREATE_ADMIN: "1"
+        ADMIN_USERNAME: admin
+      secrets: {DATABASE_URL_FILE: address, ADMIN_PASSWORD_FILE: admin}
+      needs: [database]
+    database:
+      image: docker.io/library/postgres:17-bookworm
+      environment: {POSTGRES_USER: miniflux, POSTGRES_DB: miniflux}
+      secrets: {POSTGRES_PASSWORD_FILE: database}
+      data: {/var/lib/postgresql/data: database}
+      check: [pg_isready, --host=127.0.0.1, --username=miniflux]
+  secrets:
+    database:
+      by: astrocyte
+      # It takes the password inside the database's address only.
+      also: {address: "postgres://miniflux:{secret}@database/miniflux?sslmode=disable"}
+    admin:
+      by: person
+      what: a password for its first account `admin` (6 characters or more)

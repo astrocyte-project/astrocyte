@@ -33,6 +33,8 @@ class AstrocyteSettings(BaseSettings):
 
     # --- Service entries (ADR-018) -------------------------------------------
     services_file: Path | None = None
+    # Which of the deployment's `machines` this one is.
+    machine: str = ""
 
     # --- Model routing (ADR-013) ---------------------------------------------
     models_file: Path | None = None

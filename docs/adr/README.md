@@ -64,6 +64,7 @@ All ADRs must be reviewed and approved by the core development team before being
 | [ADR-018](ADR-018-service-entries.md) | Service Entries — One Description per Service | Accepted | 2026-12-23 |
 | [ADR-019](ADR-019-application-catalog.md) | The Catalog — What Is Known About an Application | Accepted | 2026-12-23 |
 | [ADR-020](ADR-020-platform-interface.md) | The Platform Interface — One Place That Touches the Machine | Accepted | 2026-12-24 |
+| [ADR-021](ADR-021-running-an-application.md) | Running an Application — The Version and the Passwords Are Yours | Accepted | 2026-12-24 |
 
 ## Contributing
 

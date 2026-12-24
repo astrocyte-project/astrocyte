@@ -77,7 +77,10 @@ def test_every_application_makes_a_valid_entry(app: str) -> None:
 
 
 def test_nothing_in_the_catalog_names_a_platform() -> None:
-    known = " ".join(app.model_dump_json().lower() for app in catalog().values())
+    # Besides how it is run, where images have registries with such names.
+    known = " ".join(
+        app.model_dump_json(exclude={"run"}).lower() for app in catalog().values()
+    )
     for word in ("docker", "podman", "systemd", "compose", "container", "launchd"):
         assert word not in known
 
@@ -172,6 +175,19 @@ def test_a_reader_does_not_see_the_difference() -> None:
     """The renderers read a filled-in entry, wherever its parts came from."""
     [[tile]] = [list(g.values())[0] for g in yaml.safe_load(portal(_parse(SHORT)))]
     assert tile["Vaultwarden"]["siteMonitor"] == "http://127.0.0.1:80/alive"
+
+
+def test_a_version_is_for_an_application_and_in_quotes() -> None:
+    assert _problems(SHORT | {"version": "1.38.0"}) == []
+    assert _schema_accepts(SHORT | {"version": "1.38.0"})
+    assert _problems(SHORT | {"version": 1.10}) == [
+        "services.passwords.version: put it in quotes, or 1.10 is read as 1.1"
+    ]
+    [problem] = _problems(SHORT | {"version": "1.38:latest"})
+    assert "is not a version" in problem
+    assert _problems(FULL | {"version": "1.38.0"}) == [
+        "services.passwords.version: only for an `app` from the catalog"
+    ]
 
 
 # --- the published schema ----------------------------------------------------
