@@ -9,6 +9,12 @@ Package versions are derived from `v*` git tags (see
 
 ## [Unreleased]
 
+### Added
+
+- **The coach stack can leave out its Home Assistant** (#45): `HA_REPLICAS=0` in `.env`,
+  for a node that runs it from its service entry. Its volume stays. Left alone, nothing
+  changes.
+
 ## [0.3.9] — 2026-12-24
 
 Astrocyte can now run applications, not only describe them. A catalog knows six, with

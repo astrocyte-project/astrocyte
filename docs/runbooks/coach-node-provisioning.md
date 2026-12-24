@@ -195,6 +195,13 @@ Optional profiles: `--profile apps` (NextCloud), `--profile local-llm`
 `--profile observability` (VictoriaMetrics + Grafana), and the front door,
 `--profile proxy --profile portal` (§8).
 
+**Home Assistant from its entry.** A node that runs Home Assistant with `aios services
+start` ([service entries](../service-entries.md)) sets `HA_REPLICAS=0` in `.env`: the next
+`docker compose up -d` stops and removes the stack's container, and never makes it again.
+Do that first, because only one of the two can have port 8123. Its volume `ha_config` stays,
+the rest of the stack goes on, and the bridge, the API and the front door find the other one
+at the same address.
+
 ## 7. WAN gateway quality poller (systemd user timer)
 
 The gateway panels on the **"Coach WAN & Segments"** Grafana dashboard

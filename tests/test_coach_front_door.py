@@ -190,3 +190,12 @@ def test_home_assistant_trusts_the_proxy_on_loopback_only() -> None:
     assert "use_x_forwarded_for: true" in http
     trusted = re.findall(r"^    - (\S+)$", http, flags=re.MULTILINE)
     assert trusted == ["127.0.0.1", "::1"]
+
+
+def test_a_node_can_leave_home_assistant_out_and_gets_it_by_default() -> None:
+    """A node that runs it from its entry says 0; nobody else's stack changes (#45)."""
+    assert _services()["homeassistant"]["deploy"] == {
+        "replicas": "${HA_REPLICAS:-1}",
+    }
+    example = (COACH / ".env.example").read_text()
+    assert re.findall(r"^HA_REPLICAS=(.*)$", example, re.MULTILINE) == ["1"]

@@ -62,6 +62,10 @@ services:
     # Pin the tag: victron_gx needs >= 2026.5; e2e fixtures assume this tag.
     image: ghcr.io/home-assistant/home-assistant:2026.6
     restart: unless-stopped
+    # 0 on a node that runs Home Assistant from its entry instead (`aios services`). Its volume
+    # stays, and everything else still finds it on 127.0.0.1:8123.
+    deploy:
+      replicas: ${HA_REPLICAS:-1}
     network_mode: host
     depends_on:
       - mosquitto
