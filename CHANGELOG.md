@@ -9,29 +9,40 @@ Package versions are derived from `v*` git tags (see
 
 ## [Unreleased]
 
+## [0.3.9] — 2026-12-24
+
+Astrocyte can now run applications, not only describe them. A catalog knows six, with
+what to back up and how to tell that each is well: Home Assistant, Immich, Miniflux,
+Nextcloud, SilverBullet and Vaultwarden. An entry names one and its version, and `aios
+services start` brings it up with its database, on the machine it belongs to.
+
+Upgrading starts nothing and moves nothing: the coach stack's own Home Assistant stays
+as it is. **One thing to do before upgrading**: the front door no longer has Grafana and
+Home Assistant built in, so a node without service entries needs one for each (see
+*Changed*).
+
 ### Added
 
 - **A catalog of applications** (#15, ADR-019): an entry that says `app: vaultwarden`
   leaves out its name, port, backup, health page and icon, and still says which machine,
-  who can reach it and who signs people in. First in it: Home Assistant, Immich,
-  Miniflux, Nextcloud, SilverBullet and Vaultwarden. `aios services catalog` lists them,
-  and `aios services check` refuses a sign-in that an application does not offer. Entries
+  who can reach it and who signs people in. `aios services catalog` lists them, and
+  `aios services check` refuses a sign-in that an application does not offer. Entries
   that name no application are unchanged.
-- **The platform interface** (#129, ADR-020): one place in the code that runs a service,
-  runs a job at its time and keeps a secret, on Linux with Docker Compose and the user's
-  own systemd, and in memory for tests. Both pass the same tests, and Ruff refuses
-  anything else that starts a program.
-- **Astrocyte runs applications from the catalog** (#129, ADR-021): Home Assistant,
-  Immich, Miniflux, Nextcloud, SilverBullet and Vaultwarden, each with its database and
-  whatever else it needs. The entry says which `version`; there is no default, so an update of Astrocyte
-  never updates an application. `aios services start` starts one on the machine it runs
-  on and waits until its health page answers; `stop`, `remove`, `status` and `logs` do
-  what they say, and removing keeps the data. Passwords between containers are made, and
-  one that a person needs is asked for with `aios services secret`.
+- **Astrocyte runs applications from the catalog** (#129, ADR-021), each with its
+  database and whatever else it needs. The entry says which `version`; there is no
+  default, so an update of Astrocyte never updates an application. `aios services start`
+  starts one on the machine it runs on and waits until its health page answers; `stop`,
+  `remove`, `status` and `logs` do what they say, and removing keeps the data. Passwords
+  between containers are made, and one that a person needs is asked for with `aios
+  services secret`.
 - **An entry can give an application files of its own** (#45, ADR-021): `files` says where
   the application looks for one and where it is beside the entries, for configuration that
   is kept under version control. Home Assistant is on the machine's own network, and a new
   installation of it trusts the front door from its first start.
+- **The platform interface** (#129, ADR-020): one place in the code that runs a service,
+  runs a job at its time and keeps a secret, on Linux with Docker Compose and the user's
+  own systemd, and in memory for tests. Both pass the same tests, and Ruff refuses
+  anything else that starts a program.
 
 ### Changed
 
@@ -752,7 +763,8 @@ everything the coach's always-on node runs, plus the Phase-0 foundation
   (`docs/project-management.md`, `.github/labels.md`, project-setup runbook) and
   ADR-009; full triage of the existing backlog onto the "Astrocyte 1.0" board.
 
-[Unreleased]: https://github.com/astrocyte-project/astrocyte/compare/v0.3.8...HEAD
+[Unreleased]: https://github.com/astrocyte-project/astrocyte/compare/v0.3.9...HEAD
+[0.3.9]: https://github.com/astrocyte-project/astrocyte/compare/v0.3.8...v0.3.9
 [0.3.8]: https://github.com/astrocyte-project/astrocyte/compare/v0.3.7...v0.3.8
 [0.3.7]: https://github.com/astrocyte-project/astrocyte/compare/v0.3.6...v0.3.7
 [0.3.6]: https://github.com/astrocyte-project/astrocyte/compare/v0.3.5...v0.3.6
