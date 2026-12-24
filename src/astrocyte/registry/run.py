@@ -11,10 +11,13 @@ import ipaddress
 import secrets
 import time
 from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 
 import httpx
+from pydantic import ValidationError
 
-from astrocyte.platform import Platform, Published, ServiceState, Workload
+from astrocyte.platform import Container, Platform, Published, ServiceState, Workload
 from astrocyte.registry.apps import (
     App,
     AskedSecret,
@@ -47,8 +50,6 @@ def how_to_run(deployment: Deployment, id_: str) -> tuple[App, HowToRun]:
     if service.app is None:
         raise CannotRun(f"{id_}: Astrocyte runs applications from the catalog only")
     app = catalog()[service.app]
-    if app.run is None:
-        raise CannotRun(f"{id_}: Astrocyte cannot run {app.name} yet")
     return app, app.run
 
 
@@ -65,8 +66,11 @@ def address(deployment: Deployment, id_: str) -> str:
     return f"https://{at.name}.{deployment.domain}"
 
 
-def workload(deployment: Deployment, id_: str) -> Workload:
-    """What to run for a service, from its entry and the catalog."""
+def workload(deployment: Deployment, id_: str, folder: Path) -> Workload:
+    """What to run for a service, from its entry and the catalog.
+
+    ``folder`` is where the deployment's file is, and the files its entries name.
+    """
     app, run = how_to_run(deployment, id_)
     service = deployment.services[id_]
     if service.version is None:
@@ -79,13 +83,17 @@ def workload(deployment: Deployment, id_: str) -> Workload:
     if at.scheme != "http":
         raise CannotRun(f"{id_}.address.scheme: {app.name} answers over http")
     host = at.host or deployment.machines[service.machine].address
-    try:
-        ipaddress.ip_address(host)
-    except ValueError:
+    on_the_machine = run.containers[run.opens].network == "machine"
+    if on_the_machine and at.port != app.port:
+        raise CannotRun(
+            f"{id_}.address.port: {app.name} is on the machine's own network, and "
+            f"answers at {app.port}"
+        )
+    if not on_the_machine and not _is_ip_address(host):
         raise CannotRun(
             f"{id_}.address.host: give the IP address of {service.machine} that "
             f"{app.name} is to answer at: '{host}' is a name"
-        ) from None
+        )
 
     known: dict[Known, str] = {
         "version": service.version,
@@ -93,32 +101,67 @@ def workload(deployment: Deployment, id_: str) -> Workload:
         "host": url.removeprefix("https://"),
         "address": host,
     }
-    published = Published(inside=app.port, outside=at.port, address=host)
-    return Workload(
-        name=id_,
-        containers={
-            name: container.model_copy(
-                update={
-                    "image": in_place(container.image, known),
-                    "environment": {
-                        variable: in_place(value, known)
-                        for variable, value in container.environment.items()
-                    },
-                    "secrets": {
-                        variable: secret_name(id_, secret)
-                        for variable, secret in container.secrets.items()
-                    },
-                    "ports": (published,) if name == run.opens else (),
-                }
-            )
-            for name, container in run.containers.items()
-        },
-    )
+    containers = {}
+    for name, container in run.containers.items():
+        said: dict[str, Any] = {
+            "image": in_place(container.image, known),
+            "environment": {
+                variable: in_place(value, known)
+                for variable, value in container.environment.items()
+            },
+            "secrets": {
+                variable: secret_name(id_, secret)
+                for variable, secret in container.secrets.items()
+            },
+        }
+        if name == run.opens:
+            said["files"] = container.files | _own_files(id_, service, folder)
+            if not on_the_machine:
+                said["ports"] = (
+                    Published(inside=app.port, outside=at.port, address=host),
+                )
+        try:
+            containers[name] = Container.model_validate(container.model_dump() | said)
+        except ValidationError as exc:
+            raise CannotRun(f"{id_}.files: {exc.errors()[0]['msg']}") from None
+    return Workload(name=id_, containers=containers)
 
 
-def start(platform: Platform, deployment: Deployment, id_: str, machine: str) -> None:
+def _is_ip_address(host: str) -> bool:
+    try:
+        ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    return True
+
+
+def _own_files(id_: str, service: Service, folder: Path) -> dict[str, str]:
+    """What is in the files an entry names, and in every file of a folder."""
+    found = {}
+    for inside, beside in service.files.items():
+        path = folder / beside
+        files = {inside: path}
+        if path.is_dir():
+            files = {
+                f"{inside}/{file.relative_to(path).as_posix()}": file
+                for file in sorted(path.rglob("*"))
+                if file.is_file()
+            }
+        for where, file in files.items():
+            try:
+                found[where] = file.read_text(encoding="utf-8")
+            except OSError as exc:
+                raise CannotRun(f"{id_}.files: {file}: {exc.strerror}") from None
+            except UnicodeDecodeError:
+                raise CannotRun(f"{id_}.files: {file} is not a text") from None
+    return found
+
+
+def start(
+    platform: Platform, deployment: Deployment, id_: str, machine: str, folder: Path
+) -> None:
     """Start a service, or change it to what its entry says now."""
-    wanted = workload(deployment, id_)
+    wanted = workload(deployment, id_, folder)
     if (its := deployment.services[id_].machine) != machine:
         raise CannotRun(f"{id_}: it runs on {its}, and this is {machine}")
     _, run = how_to_run(deployment, id_)

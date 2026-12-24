@@ -3,7 +3,7 @@ description: Automation, and one place for every device
 icon: home-assistant
 source: https://github.com/home-assistant/core
 licence: Apache-2.0
-checked: 2026.6.4
+checked: 2026.12.3
 port: 8123
 # No OpenID Connect of its own: other sign-ins are add-ons by third parties.
 sign_in: [own]
@@ -15,3 +15,53 @@ backup:
     - {what: recorder history, how: sqlite}
 # Answers without a login, and is not the page a person opens.
 health: {by: page, page: /manifest.json}
+run:
+  opens: app
+  containers:
+    app:
+      image: ghcr.io/home-assistant/home-assistant:{version}
+      # It finds devices by asking everybody on the network.
+      network: machine
+      data: {/config: config}
+      # It closes its database first.
+      seconds_to_stop: 240
+      files:
+        # It refuses what a front door passes on, unless it is told to trust it. A new
+        # installation is told here; its files are its owner's from then on.
+        /etc/cont-init.d/astrocyte.sh: |
+          #!/bin/sh -e
+          cd /config
+          # Since 2026.8 it keeps these settings itself. What it finds stored counts as
+          # confirmed. From the file alone it would take them on trial, and drop them
+          # after five minutes.
+          if [ ! -e .storage ]; then
+            mkdir .storage
+            echo '{"version": 1, "minor_version": 1, "key": "http", "data": {
+              "use_x_forwarded_for": true, "trusted_proxies": ["127.0.0.1", "::1"]}}' >.storage/http
+          fi
+          if [ ! -e configuration.yaml ]; then
+            [ -e automations.yaml ] || echo '[]' >automations.yaml
+            touch scripts.yaml scenes.yaml
+            cat >configuration.yaml <<'END'
+          # Loads the integrations that everybody uses. Do not remove.
+          default_config:
+
+          frontend:
+            themes: !include_dir_merge_named themes
+
+          automation: !include automations.yaml
+          script: !include scripts.yaml
+          scene: !include scenes.yaml
+
+          # From Astrocyte: the front door on this machine says who the client is.
+          http:
+            use_x_forwarded_for: true
+            trusted_proxies: [127.0.0.1, "::1"]
+          # End of what is from Astrocyte.
+          END
+          elif grep -qs '"yaml_migration_done": true' .storage/http &&
+            grep -q '^# From Astrocyte:' configuration.yaml; then
+            # It has them now, and asks for them to be taken out of the file.
+            sed -i '/^# From Astrocyte:/,/^# End of what is from Astrocyte/d' configuration.yaml
+          fi
+  first_visitor_owns_it: true

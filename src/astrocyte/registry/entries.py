@@ -20,12 +20,28 @@ here names a container runtime or an init system (ADR-016).
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Annotated, Any, Literal
 
-from pydantic import ConfigDict, Field, IPvAnyNetwork, ValidationError
+from pydantic import (
+    AfterValidator,
+    ConfigDict,
+    Field,
+    IPvAnyNetwork,
+    ValidationError,
+)
 
-from astrocyte.core.kinds import Host, Part, Port, Slug, Text, Url, UrlPath, Version
+from astrocyte.core.kinds import (
+    Host,
+    Part,
+    PathInside,
+    Port,
+    Slug,
+    Text,
+    Url,
+    UrlPath,
+    Version,
+)
 from astrocyte.registry.apps import catalog, filled_in, nearest
 from astrocyte.registry.parts import (
     Capture,
@@ -134,6 +150,17 @@ def _may_name_an_app(schema: dict[str, Any]) -> None:
     }
 
 
+def _beside(value: str) -> str:
+    path = PurePosixPath(value)
+    if path.is_absolute() or ".." in path.parts:
+        raise ValueError(f"'{value}' has to be beside or below the deployment's file")
+    return value
+
+
+# A file or a folder, from where the deployment's file is.
+Beside = Annotated[Text, AfterValidator(_beside)]
+
+
 class Service(Part):
     """One service: everything the rest of the system needs to know about it."""
 
@@ -143,6 +170,9 @@ class Service(Part):
     app: Slug | None = None
     # The version of the application to run. Astrocyte never picks one by itself.
     version: Version | None = None
+    # The deployment's own files for it: where the application looks for one, and
+    # where it is. It can read them and not change them.
+    files: dict[PathInside, Beside] = Field(default_factory=dict)
     name: Text
     machine: Slug
     run_by: Literal["astrocyte", "own-tool", "nobody"]
@@ -311,8 +341,9 @@ def _conflicts(deployment: Deployment) -> Iterator[str]:
             yield f"{at}.sign_in: the front door guards only an address it serves"
         if service.sign_in.by == "openid-connect" and address is None:
             yield f"{at}.sign_in: nobody can sign in to a service with no address"
-        if service.version and not service.app:
-            yield f"{at}.version: only for an `app` from the catalog"
+        for part in ("version", "files"):
+            if getattr(service, part) and not service.app:
+                yield f"{at}.{part}: only for an `app` from the catalog"
         app = catalog()[service.app] if service.app else None
         if app and service.sign_in.by in {"openid-connect", "own"} - set(app.sign_in):
             offers = ", ".join([*app.sign_in, "front-door"])

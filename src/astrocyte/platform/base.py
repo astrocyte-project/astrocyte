@@ -19,7 +19,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field, TypeAdapter, ValidationError, model_validator
 
-from astrocyte.core.kinds import Host, Part, Port, Slug, Text, matching
+from astrocyte.core.kinds import Host, Part, PathInside, Port, Slug, Text, matching
 
 
 class PlatformError(RuntimeError):
@@ -45,7 +45,6 @@ def named(name: str) -> str:
 Variable = Annotated[
     str, *matching(r"[A-Za-z_][A-Za-z0-9_]*", "a name for an environment variable")
 ]
-Folder = Annotated[str, *matching(r"(?:/[^/:\s]+)+", "a whole path inside a container")]
 Command = tuple[str, ...]
 
 
@@ -67,17 +66,23 @@ class Container(Part):
     # A variable that is given the path of a file, and the secret in that file.
     secrets: dict[Variable, Slug] = Field(default_factory=dict)
     # A folder inside, and the name of the data that is kept there.
-    data: dict[Folder, Slug] = Field(default_factory=dict)
+    data: dict[PathInside, Slug] = Field(default_factory=dict)
     # A file inside, and what is in it. It can be read and run there, not changed.
     # Never a secret: it is part of the description.
-    files: dict[Folder, str] = Field(default_factory=dict)
+    files: dict[PathInside, str] = Field(default_factory=dict)
     ports: tuple[Published, ...] = ()
+    # `machine`: it finds and is found on the networks the machine is on, as a program
+    # started there would be. It then answers at **every** address of the machine, and
+    # the other containers do not find it by its name, nor it them.
+    network: Literal["own", "machine"] = "own"
     # The containers that have to be well before this one starts.
     needs: tuple[Slug, ...] = ()
     # Run inside: it is well while this succeeds. Without one, the image's own.
     check: Command = ()
     # What its processes can share, when the platform's usual amount is too little.
     shared_memory_mb: Annotated[int, Field(ge=1)] | None = None
+    # How long it may take to end, when that is longer than the platform waits.
+    seconds_to_stop: Annotated[int, Field(ge=1)] | None = None
 
 
 class Workload(Part):
@@ -97,6 +102,8 @@ class Workload(Part):
                 raise ValueError(f"{id_}: {min(both)} is given twice")
             if both := container.data.keys() & container.files.keys():
                 raise ValueError(f"{id_}: {min(both)} is given twice")
+            if container.ports and container.network == "machine":
+                raise ValueError(f"{id_}: it has the machine's ports already")
             for port in container.ports:
                 if (port.address, port.outside) in taken:
                     raise ValueError(f"{id_}: port {port.outside} is already taken")
@@ -206,6 +213,10 @@ class JobState:
 class Platform(ABC):
     """A machine that runs services and jobs, and keeps secrets."""
 
+    # Whether a container can be on the machine's own network. It cannot where
+    # containers run in a virtual machine.
+    shares_its_network = True
+
     @abstractmethod
     def missing(self) -> list[str]:
         """What this machine lacks to do its part, one line for each thing."""
@@ -217,6 +228,12 @@ class Platform(ABC):
 
         Returns once it is started, which is before it is well.
         """
+        for id_, container in workload.containers.items():
+            if container.network == "machine" and not self.shares_its_network:
+                raise PlatformError(
+                    f"{workload.name}: {id_} needs the machine's own network, "
+                    "which containers cannot have here"
+                )
         self._have_secrets(workload.name, workload.secrets())
         self._apply(workload)
 

@@ -68,8 +68,8 @@ Rendering changes no running service: reload Caddy afterwards
 
 ## Running a service
 
-Astrocyte runs applications [from the catalog](#from-the-catalog): Immich, Miniflux,
-Nextcloud, SilverBullet and Vaultwarden. The reasons are in
+Astrocyte runs the applications [from the catalog](#from-the-catalog): Home Assistant,
+Immich, Miniflux, Nextcloud, SilverBullet and Vaultwarden. The reasons are in
 [ADR-021](adr/ADR-021-running-an-application.md).
 
 ```bash
@@ -93,12 +93,51 @@ yet, and most applications cannot go back.
   entry's `host`, at `port`. That has to be an IP address. If the machine is known by a
   name, give its IP address as `host`. On an address that others can reach, have the
   machine's firewall let only the front door in.
-- **Open Immich and SilverBullet right after their first start.** They belong to whoever
-  sets them up first.
+- **Open Home Assistant, Immich and SilverBullet right after their first start.** They
+  belong to whoever sets them up first.
+- **Home Assistant** is on the machine's own network, to find devices. It answers at port
+  8123 on every address the machine has, so its firewall decides who reaches it past the
+  front door. It trusts a front door on the same machine; for one on another machine, add
+  that in its own settings, under *Network*.
 - **Vaultwarden** takes no sign-ups: invite people on its page `/admin`, which the
   password you gave it opens.
 - **Nextcloud and Miniflux** start with an account `admin` and the password you gave.
   Change it there later; giving another one here changes nothing.
+
+### Files of your own
+
+An application can be given files you keep with your entries, such as Home Assistant's
+automations:
+
+```yaml
+version: 1
+domain: home.example.org
+
+networks:
+  everywhere: [192.0.2.0/24]
+
+machines:
+  node:
+    address: 127.0.0.1
+
+services:
+  home-assistant:
+    app: home-assistant
+    version: "2026.12.3"
+    machine: node
+    address: {by: front-door, name: ha, reach: everywhere}
+    sign_in: {by: own}
+    files:
+      /config/configuration.yaml: home-assistant/configuration.yaml
+      /config/packages: home-assistant/packages   # every file in it
+```
+
+On the left is where the application looks for it, on the right where it is, beside or
+below the entries' file. The application can read it and not change it, so give only what
+you want to edit yourself. After a change, `start` the service again. Text only, and no
+secrets.
+
+### Its data
 
 Its data is in volumes named `aios-<service>_…`, and Astrocyte never deletes them.
 
@@ -189,6 +228,7 @@ Every part that is a choice says which one with `by`.
 |---|---|---|
 | `app` | everything is written out | An application [from the catalog](#from-the-catalog), which then answers for some of the parts below |
 | `version` | `start` refuses it | The version of the `app` to [run](#running-a-service) |
+| `files` | none | [Files of your own](#files-of-your-own) for the `app` |
 | `name` | refused | What a person calls it |
 | `machine` | refused | One of `machines` |
 | `run_by` | refused | `astrocyte`; `own-tool`, when something else starts and stops it; `nobody`, for a device that is only reached |

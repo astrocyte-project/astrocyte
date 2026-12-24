@@ -110,8 +110,7 @@ class App(Part):
     sign_in: tuple[Literal["openid-connect", "own"], ...]
     backup: Capture | Declined = Field(discriminator="by")
     health: PageHealth | StateHealth = Field(discriminator="by")
-    # Left out while Astrocyte cannot run it.
-    run: HowToRun | None = None
+    run: HowToRun
 
 
 @cache

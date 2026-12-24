@@ -67,6 +67,7 @@ Page = Annotated[
         "a path that starts with / or a whole http or https address",
     ),
 ]
+PathInside = Annotated[str, *matching(r"(?:/[^/:\s]+)+", "a whole path, as in /a/b")]
 Version = Annotated[
     str, *matching(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}", "a version, as in 1.2.3")
 ]

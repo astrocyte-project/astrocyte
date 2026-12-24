@@ -268,6 +268,23 @@ def test_a_container_left_out_is_gone(platform: Platform, name: str) -> None:
         platform.logs(name, "extra")
 
 
+def test_a_machine_can_refuse_its_network() -> None:
+    class Virtual(MemoryPlatform):
+        shares_its_network = False
+
+    platform = Virtual()
+    with pytest.raises(PlatformError, match="app needs the machine's own network"):
+        platform.apply(_one("photos", network="machine"))
+    assert platform.services() == []
+    platform.apply(_one("photos"))
+
+
+def test_the_machine_has_its_ports_already() -> None:
+    ports = (Published(inside=80, outside=80),)
+    with pytest.raises(ValidationError, match="the machine's ports already"):
+        _one("photos", network="machine", ports=ports)
+
+
 # --- secrets -----------------------------------------------------------------
 
 
@@ -429,6 +446,28 @@ def test_a_port_answers_on_the_machine_only(linux: LinuxPlatform, name: str) -> 
     assert [line.split()[3] for line in listening.stdout.splitlines()] == [
         f"127.0.0.1:{port}"
     ]
+
+
+def test_a_container_on_the_network_of_the_machine(
+    linux: LinuxPlatform, name: str
+) -> None:
+    with socket.socket() as listens:
+        listens.bind(("127.0.0.1", 0))
+        listens.listen()
+        port = listens.getsockname()[1]
+        asks = _sh(f"nc -w 2 127.0.0.1 {port} </dev/null && echo there; {_STAY}")
+        linux.apply(_one(name, command=asks, network="machine"))
+        listens.settimeout(20)
+        listens.accept()[0].close()
+    _shows(linux, name, "there")
+
+
+def test_a_slow_end_is_waited_for(linux: LinuxPlatform, name: str) -> None:
+    """Longer than the ten seconds Docker gives a container by itself."""
+    slow = _sh("trap 'sleep 12; echo closed; exit 0' TERM; sleep 3600 & wait")
+    linux.apply(_one(name, command=slow, seconds_to_stop=30))
+    linux.stop(name)
+    assert "closed" in linux.logs(name, "app")
 
 
 def test_no_file_is_left_behind(linux: LinuxPlatform, name: str) -> None:

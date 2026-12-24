@@ -84,9 +84,9 @@ def run(args: argparse.Namespace) -> int:
             found = read_deployment(args.file)
             if isinstance(found, int):
                 return found
-            _, deployment = found
+            path, deployment = found
             if args.services_command == "start":
-                return _start(deployment, args.service)
+                return _start(deployment, args.service, path.parent)
             return _secret(deployment, args.service, args.secret)
         platform = this_machine()
         if args.services_command == "status":
@@ -109,7 +109,7 @@ def run(args: argparse.Namespace) -> int:
         return 1
 
 
-def _start(deployment: Deployment, id_: str) -> int:
+def _start(deployment: Deployment, id_: str, folder: Path) -> int:
     machine = get_settings().machine
     if not machine:
         print(
@@ -121,7 +121,7 @@ def _start(deployment: Deployment, id_: str) -> int:
         for line in lacks:
             print(line, file=sys.stderr)
         return 1
-    start(platform, deployment, id_, machine)
+    start(platform, deployment, id_, machine, folder)
     print(f"{id_}: started, waiting until it is well", flush=True)
     found = wait_until_well(platform, deployment, id_)
     if not found.well:

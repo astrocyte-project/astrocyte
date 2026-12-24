@@ -27,7 +27,7 @@ from astrocyte.platform import Platform, Workload
 from astrocyte.platform.linux import LinuxPlatform
 from astrocyte.platform.memory import MemoryPlatform, Outcome, Program
 from astrocyte.registry import Deployment, catalog, parse_deployment
-from astrocyte.registry.apps import App, AskedSecret, HowToRun
+from astrocyte.registry.apps import AskedSecret, HowToRun
 from astrocyte.registry.run import (
     CannotRun,
     give_secret,
@@ -36,7 +36,7 @@ from astrocyte.registry.run import (
     workload,
 )
 
-RUNNABLE = [id_ for id_, app in catalog().items() if app.run]
+HERE = Path(".")
 
 
 def _document(app: str, **entry: Any) -> dict[str, Any]:
@@ -70,29 +70,22 @@ def _deployment(app: str = "miniflux", **entry: Any) -> Deployment:
 def _start(platform: Platform, deployment: Deployment) -> None:
     """Start it as somebody would who gives every secret it asks for."""
     how = catalog()[deployment.services["thing"].app or ""].run
-    assert how is not None
     for name, secret in how.secrets.items():
         if isinstance(secret, AskedSecret):
             give_secret(platform, deployment, "thing", name, "given by a person")
-    start(platform, deployment, "thing", "node")
+    start(platform, deployment, "thing", "node", HERE)
 
 
 # --- what is run -------------------------------------------------------------
 
 
-def test_home_assistant_is_the_one_that_cannot_be_run_yet() -> None:
-    assert set(catalog()) - set(RUNNABLE) == {"home-assistant"}
-    with pytest.raises(CannotRun, match="cannot run Home Assistant yet"):
-        workload(_deployment("home-assistant"), "thing")
-
-
-@pytest.mark.parametrize("app", RUNNABLE)
+@pytest.mark.parametrize("app", catalog())
 def test_every_application_can_be_started(app: str) -> None:
     platform = MemoryPlatform()
     _start(platform, _deployment(app))
     assert platform.state("thing").condition == "well"
     applied = platform.workload("thing")
-    assert applied == workload(_deployment(app), "thing")
+    assert applied == workload(_deployment(app), "thing", HERE)
     # Nothing is left to be filled in, and the version is the entry's.
     assert applied is not None
     text = str([(c.image, c.environment) for c in applied.containers.values()])
@@ -100,22 +93,22 @@ def test_every_application_can_be_started(app: str) -> None:
     assert any("1.2.3" in c.image for c in applied.containers.values())
 
 
-@pytest.mark.parametrize("app", RUNNABLE)
+@pytest.mark.parametrize("app", catalog())
 def test_only_the_application_answers_and_only_where_its_entry_says(app: str) -> None:
-    address = {"port": 18080, "host": "192.0.2.7"}
-    containers = workload(_deployment(app, address=address), "thing").containers
-    how = catalog()[app].run
-    assert how is not None
-    for id_, container in containers.items():
+    how, inside = catalog()[app].run, catalog()[app].port
+    on_the_machine = how.containers[how.opens].network == "machine"
+    outside = inside if on_the_machine else 18080
+    address = {"port": outside, "host": "192.0.2.7"}
+    deployment = _deployment(app, address=address)
+    for id_, container in workload(deployment, "thing", HERE).containers.items():
         ports = [(p.address, p.outside, p.inside) for p in container.ports]
-        expected = [("192.0.2.7", 18080, catalog()[app].port)]
+        expected = [] if on_the_machine else [("192.0.2.7", outside, inside)]
         assert ports == (expected if id_ == how.opens else [])
 
 
-@pytest.mark.parametrize("app", RUNNABLE)
+@pytest.mark.parametrize("app", catalog())
 def test_no_image_is_left_to_chance(app: str) -> None:
     how = catalog()[app].run
-    assert how is not None
     for container in how.containers.values():
         registry, _, tag = container.image.partition(":")
         assert "." in registry.split("/")[0], "the registry is named"
@@ -123,7 +116,7 @@ def test_no_image_is_left_to_chance(app: str) -> None:
 
 
 def test_an_application_learns_its_name() -> None:
-    containers = workload(_deployment("nextcloud"), "thing").containers
+    containers = workload(_deployment("nextcloud"), "thing", HERE).containers
     environment = containers["app"].environment
     assert environment["OVERWRITECLIURL"] == "https://thing.home.example.org"
     names = environment["NEXTCLOUD_TRUSTED_DOMAINS"]
@@ -157,7 +150,7 @@ def test_an_entry_that_does_not_say_enough(entry: dict[str, Any], problem: str) 
         deployment = _deployment(**entry)
     platform = MemoryPlatform()
     with pytest.raises(CannotRun, match=problem):
-        start(platform, deployment, "thing", "node")
+        start(platform, deployment, "thing", "node", HERE)
     assert (platform.services(), platform.secrets()) == ([], [])
 
 
@@ -173,17 +166,72 @@ def test_a_service_nobody_knows_how_to_run() -> None:
     del document["services"]["thing"]["app"]
     deployment = parse_deployment(yaml.safe_dump(document))
     with pytest.raises(CannotRun, match="from the catalog only"):
-        workload(deployment, "thing")
+        workload(deployment, "thing", HERE)
     with pytest.raises(CannotRun, match="other: not one of `services`"):
-        workload(deployment, "other")
+        workload(deployment, "other", HERE)
 
 
 def test_a_service_of_another_machine_is_not_started_here() -> None:
     platform = MemoryPlatform()
     address = {"host": "192.0.2.7"}
     with pytest.raises(CannotRun, match="it runs on server, and this is node"):
-        start(platform, _deployment(machine="server", address=address), "thing", "node")
+        start(
+            platform,
+            _deployment(machine="server", address=address),
+            "thing",
+            "node",
+            HERE,
+        )
     assert platform.secrets() == []
+
+
+def test_what_is_on_the_network_of_the_machine_keeps_its_port() -> None:
+    """And answers wherever the machine does, so the machine may have a name."""
+    named = {"host": "node.example.org"}
+    deployment = _deployment("home-assistant", address=named)
+    [container] = workload(deployment, "thing", HERE).containers.values()
+    assert (container.network, container.ports) == ("machine", ())
+    with pytest.raises(CannotRun, match=r"address.port: .* answers at 8123"):
+        workload(_deployment("home-assistant", address={"port": 80}), "thing", HERE)
+
+
+# --- the deployment's own files ----------------------------------------------
+
+
+def test_an_entry_gives_its_own_files(tmp_path: Path) -> None:
+    (tmp_path / "home/packages/deep").mkdir(parents=True)
+    (tmp_path / "home/one.yaml").write_text("one: é\n")
+    (tmp_path / "home/packages/a.yaml").write_text("a: 1\n")
+    (tmp_path / "home/packages/deep/b.yaml").write_text("b: 2\n")
+    files = {"/config/automations.yaml": "home/one.yaml", "/config/p": "home/packages"}
+    deployment = _deployment("nextcloud", files=files)
+    containers = workload(deployment, "thing", tmp_path).containers
+    theirs = catalog()["nextcloud"].run.containers["app"].files
+    assert theirs and containers["app"].files == theirs | {
+        "/config/automations.yaml": "one: é\n",
+        "/config/p/a.yaml": "a: 1\n",
+        "/config/p/deep/b.yaml": "b: 2\n",
+    }
+    assert containers["jobs"].files == containers["database"].files == {}
+
+
+@pytest.mark.parametrize(
+    ("name", "problem"),
+    [
+        ("missing.yaml", "missing.yaml: No such file"),
+        ("picture", "picture is not a text"),
+        ("folder", "'/config/x/a name' is not a whole path"),
+    ],
+)
+def test_a_file_that_cannot_be_given(tmp_path: Path, name: str, problem: str) -> None:
+    (tmp_path / "picture").write_bytes(b"\xff\xd8\xff")
+    (tmp_path / "folder").mkdir()
+    (tmp_path / "folder/a name").write_text("x")
+    deployment = _deployment("silverbullet", files={"/config/x": name})
+    platform = MemoryPlatform()
+    with pytest.raises(CannotRun, match=f"thing.files: .*{problem}"):
+        start(platform, deployment, "thing", "node", tmp_path)
+    assert platform.services() == []
 
 
 # --- secrets -----------------------------------------------------------------
@@ -192,7 +240,7 @@ def test_a_service_of_another_machine_is_not_started_here() -> None:
 def test_a_secret_for_a_person_is_asked_for_first() -> None:
     platform = MemoryPlatform()
     with pytest.raises(CannotRun, match="`aios services secret thing admin`"):
-        start(platform, _deployment(), "thing", "node")
+        start(platform, _deployment(), "thing", "node", HERE)
     # Before anything else is made.
     assert platform.secrets() == []
 
@@ -221,9 +269,9 @@ def test_a_made_secret_is_the_same_everywhere_and_stays() -> None:
     # The one that says the others are there comes last.
     assert platform.kept[-1][0] == "thing-database"
     before = len(platform.kept)
-    start(platform, _deployment(version="1.2.4"), "thing", "node")
+    start(platform, _deployment(version="1.2.4"), "thing", "node", HERE)
     platform.remove("thing")
-    start(platform, _deployment(), "thing", "node")
+    start(platform, _deployment(), "thing", "node", HERE)
     assert len(platform.kept) == before, "a new password would not open the old data"
 
 
@@ -294,11 +342,6 @@ def test_what_does_not_fit_together_is_refused(
     HowToRun.model_validate(HOW)
     with pytest.raises(ValidationError, match=problem):
         HowToRun.model_validate(HOW | change)
-
-
-def test_the_catalog_need_not_know_how() -> None:
-    known = catalog()["miniflux"].model_dump(mode="json", exclude={"run"})
-    assert App.model_validate(known).run is None
 
 
 # --- waiting -----------------------------------------------------------------
@@ -469,6 +512,18 @@ def test_the_status_of_what_is_unwell_is_a_failure(
     for words in (("status",), ("status", "thing")):
         assert _aios(*words) == 1
         assert "unwell" in capsys.readouterr().out
+
+
+def test_files_are_looked_for_beside_the_entries(
+    machine: MemoryPlatform, tmp_path: Path
+) -> None:
+    file = tmp_path / "other.yaml"
+    entry = _document("silverbullet", health={"by": "state"}, files={"/a": "a.txt"})
+    file.write_text(yaml.safe_dump(entry))
+    (tmp_path / "a.txt").write_text("given")
+    assert _aios("start", "thing", "--file", str(file)) == 0
+    applied = machine.workload("thing")
+    assert applied and applied.containers["app"].files == {"/a": "given"}
 
 
 def test_the_first_visitor_is_warned_about(

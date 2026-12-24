@@ -39,7 +39,7 @@ from astrocyte.platform.base import (
 _SECRETS_INSIDE = "/run/secrets"
 # The first that lists its containers one per line (`ps --format json`).
 _COMPOSE = (2, 21)
-# Pulling the images of a service, on a slow line.
+# Pulling the images of a service on a slow line, or waiting for it to end.
 _LONG = 60 * 60
 
 # Written after every run, however it ended. systemd forgets a run when the machine
@@ -181,6 +181,10 @@ class LinuxPlatform(Platform):
         }
         if container.command:
             service["command"] = [_literal(word) for word in container.command]
+        if container.network == "machine":
+            service["network_mode"] = "host"
+        if container.seconds_to_stop:
+            service["stop_grace_period"] = f"{container.seconds_to_stop}s"
         if container.shared_memory_mb:
             service["shm_size"] = f"{container.shared_memory_mb}m"
         if container.check:
@@ -204,13 +208,13 @@ class LinuxPlatform(Platform):
     def stop(self, service: str) -> None:
         if self.workload(service):
             _write(self._at("services", service) / "stopped", "on purpose\n")
-            self._compose(service, "stop")
+            self._compose(service, "stop", seconds=_LONG)
 
     def remove(self, service: str) -> None:
         if self.workload(service) is None:
             return
         # Without `--volumes`: the data stays.
-        self._compose(service, "down", "--remove-orphans")
+        self._compose(service, "down", "--remove-orphans", seconds=_LONG)
         at = self._at("services", service)
         for file in at.glob("files/*"):
             file.unlink()

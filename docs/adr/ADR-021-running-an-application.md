@@ -2,8 +2,8 @@
 
 ## Status
 
-Accepted. Five of the catalog's six applications can be run. Home Assistant follows
-(#45): it needs the machine's own network, which a workload cannot ask for yet.
+Accepted. Amended the same day with [Home Assistant](#amendment-home-assistant-and-files-of-your-own),
+and with it all six of the catalog's applications can be run.
 
 ## Context
 
@@ -76,6 +76,38 @@ when it is installed and never again, so an entry with a new address would leave
 refusing every request. A script of a few lines sets them at each start. They can be read
 and run inside, not changed, and are no place for a secret.
 
+### Amendment: Home Assistant, and files of your own
+
+Home Assistant (#45) needed three things the others did not.
+
+**The machine's own network.** It finds devices by asking everybody around it. A container
+can say `network: machine`, and a platform that cannot offer that refuses, before anything
+starts: on macOS and Windows containers run in a virtual machine. What it costs is said
+plainly: such a service answers at every address of the machine, not only where the front
+door looks, and at its own port only.
+
+**Files that belong to the deployment.** Automations and dashboards are written by hand
+and kept under version control. `files` in an entry says where the application looks for
+one, and where it is, beside or below the entries' own file. A folder stands for all that
+is in it. The application can read them and not change them, and starts again when one
+changes. They are for text without secrets, as the entries are.
+
+**To be told about the front door.** Home Assistant refuses what a proxy passes on until
+it is told to trust it, which nobody can do through a front door that is refused. So a new
+installation starts with a configuration that trusts one **on the same machine**. It is
+written once, and is its owner's from then on.
+
+- Since version 2026.8 Home Assistant keeps this setting itself. It takes it from the file
+  on trial, and drops it if no administrator confirms it within five minutes. The setting
+  is therefore stored as well, in the form older versions used, which counts as confirmed.
+- It then asks for its lines to be taken out of the file. They are marked, and the next
+  start does that. Nothing else in the file is touched.
+
+A container can also have `seconds_to_stop`: Home Assistant closes a database first, and
+Docker would end it after ten.
+
+Left out until somebody needs it: a device of the machine, such as a USB radio.
+
 ## Consequences
 
 ### Positive Consequences
@@ -132,13 +164,16 @@ one application would touch the others.
 - ADR-016: Direction (an entry says what, never how)
 - ADR-017: Sign-in
 - ADR-018, ADR-019: Service entries and the catalog
-- ADR-020: The platform interface, to which this adds `files` and `shared_memory_mb`
+- ADR-020: The platform interface, to which this adds `files`, `network`,
+  `shared_memory_mb` and `seconds_to_stop`
 
 ## Notes
 
 - Tried on 2026-12-24 with Miniflux 2.3.7, Nextcloud 35.0.4, Immich 4.0.1, SilverBullet
   3.0.1 and Vaultwarden 1.38.0, each started, opened and removed. Nextcloud was started
   again on its old data and at another address.
+- Home Assistant 2026.12.3 the same day: new, with files of its own, and updated from
+  2026.6.4.
 - Nextcloud and Immich trust what a proxy says about a client from 172.16.0.0/12, where
   Docker puts its networks. With other ranges they see the front door instead of the
   person.

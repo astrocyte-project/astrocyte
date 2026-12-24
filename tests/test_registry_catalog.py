@@ -190,6 +190,19 @@ def test_a_version_is_for_an_application_and_in_quotes() -> None:
     ]
 
 
+def test_files_are_for_an_application_and_beside_the_entries() -> None:
+    assert _problems(SHORT | {"files": {"/data/a": "vault/a.txt"}}) == []
+    assert _schema_accepts(SHORT | {"files": {"/data/a": "vault/a.txt"}})
+    for bad in ("/etc/passwd", "../a.txt", "a/../../b"):
+        [problem] = _problems(SHORT | {"files": {"/data/a": bad}})
+        assert f"'{bad}' has to be beside or below" in problem
+    [problem] = _problems(SHORT | {"files": {"data/a": "a.txt"}})
+    assert "is not a whole path" in problem
+    assert _problems(FULL | {"files": {"/data/a": "a.txt"}}) == [
+        "services.passwords.files: only for an `app` from the catalog"
+    ]
+
+
 # --- the published schema ----------------------------------------------------
 
 

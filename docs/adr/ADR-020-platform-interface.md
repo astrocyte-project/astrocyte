@@ -4,8 +4,8 @@
 
 Accepted. The interface and two implementations are built: Linux, and one in memory for
 tests. Its first reader is the part of the catalog that says how an application is run
-([ADR-021](ADR-021-running-an-application.md)), which also gave a container `files` and
-`shared_memory_mb`.
+([ADR-021](ADR-021-running-an-application.md)), which also gave a container `files`,
+`network`, `shared_memory_mb` and `seconds_to_stop`.
 
 ## Context
 
@@ -49,7 +49,8 @@ reaches another is not settled here.
 - **`remove` keeps the data**, and nothing in the interface deletes any. An agent will
   hold this interface one day (ADR-014); the one step that cannot be undone is not in it.
 - **Only the machine itself reaches a port**, unless its address is given. The front door
-  is how others get in (ADR-015).
+  is how others get in (ADR-015). A container on the machine's own network is the
+  exception.
 - **A secret arrives as a file.** The container or job gets a variable with the file's
   path, which most images support (`..._FILE`). The value is never in a command, an
   environment or a file that describes the service, and no call returns it.
@@ -112,8 +113,8 @@ Noted, not built:
 | **In the way** | Access to other volumes and network shares is granted by a person, for each program | Paths, line ends, and `/bin/sh` is not there |
 
 What a service cannot have there is the machine's own network or its devices. Home
-Assistant uses both (#45). When a workload can ask for them, an implementation has to be
-able to refuse.
+Assistant uses both (#45). A workload can ask for the network, and an implementation that
+does not have it refuses (`shares_its_network`).
 
 ## Consequences
 
