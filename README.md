@@ -12,10 +12,12 @@
 | src/astrocyte/api/app.py               |       45 |        1 |        8 |        1 |     96% |        45 |
 | src/astrocyte/api/approvals.py         |       46 |        1 |       10 |        1 |     96% |        31 |
 | src/astrocyte/cli/\_\_init\_\_.py      |        0 |        0 |        0 |        0 |    100% |           |
-| src/astrocyte/cli/main.py              |      169 |       43 |       48 |        4 |     76% |109-113, 123-124, 145-164, 168-188, 270, 272, 285 |
+| src/astrocyte/cli/main.py              |      167 |       43 |       50 |        4 |     76% |119-123, 133-134, 155-174, 178-198, 267, 269, 286 |
+| src/astrocyte/cli/services.py          |      122 |        1 |       52 |        2 |     98% |86, 129-\>131 |
 | src/astrocyte/core/\_\_init\_\_.py     |        0 |        0 |        0 |        0 |    100% |           |
-| src/astrocyte/core/config.py           |       18 |        0 |        0 |        0 |    100% |           |
+| src/astrocyte/core/config.py           |       19 |        0 |        0 |        0 |    100% |           |
 | src/astrocyte/core/connector.py        |       17 |        0 |        0 |        0 |    100% |           |
+| src/astrocyte/core/kinds.py            |       32 |        0 |        6 |        0 |    100% |           |
 | src/astrocyte/core/llm/\_\_init\_\_.py |        2 |        0 |        0 |        0 |    100% |           |
 | src/astrocyte/core/llm/router.py       |       66 |        0 |        8 |        0 |    100% |           |
 | src/astrocyte/core/policy.py           |      228 |        4 |       48 |        4 |     97% |104, 187, 394, 396 |
@@ -26,9 +28,16 @@
 | src/astrocyte/ha/status.py             |       30 |        1 |       14 |        2 |     93% |28-\>30, 44 |
 | src/astrocyte/mcp/\_\_init\_\_.py      |        0 |        0 |        0 |        0 |    100% |           |
 | src/astrocyte/mcp/server.py            |       20 |        0 |        2 |        0 |    100% |           |
-| src/astrocyte/registry/\_\_init\_\_.py |        2 |        0 |        0 |        0 |    100% |           |
-| src/astrocyte/registry/entries.py      |      207 |        0 |       72 |        1 |     99% | 277-\>275 |
-| src/astrocyte/registry/render.py       |       84 |        0 |       32 |        0 |    100% |           |
+| src/astrocyte/platform/\_\_init\_\_.py |        8 |        4 |        2 |        0 |     40% |     49-53 |
+| src/astrocyte/platform/base.py         |      172 |        0 |       44 |        2 |     99% |328-\>326, 332-\>330 |
+| src/astrocyte/platform/linux.py        |      271 |      156 |       64 |        4 |     39% |73-89, 94-112, 116-117, 182-\>184, 185, 187, 196-197, 200-201, 204, 209-211, 214-225, 228-236, 241-245, 250-268, 292-293, 296, 299-317, 320-337, 340-348, 355-356, 368, 371-372, 390-416, 420, 425-430, 437-440, 446, 508-513 |
+| src/astrocyte/platform/memory.py       |      114 |        0 |       18 |        0 |    100% |           |
+| src/astrocyte/registry/\_\_init\_\_.py |        4 |        0 |        0 |        0 |    100% |           |
+| src/astrocyte/registry/apps.py         |       85 |        2 |       22 |        1 |     97% |121-\>120, 125-126 |
+| src/astrocyte/registry/entries.py      |      189 |        0 |       78 |        0 |    100% |           |
+| src/astrocyte/registry/parts.py        |       44 |        0 |        8 |        1 |     98% |   90-\>88 |
+| src/astrocyte/registry/render.py       |       85 |        0 |       32 |        0 |    100% |           |
+| src/astrocyte/registry/run.py          |      145 |        0 |       52 |        1 |     99% | 259-\>262 |
 | src/astrocyte/rvc/\_\_init\_\_.py      |        3 |        0 |        0 |        0 |    100% |           |
 | src/astrocyte/rvc/\_\_main\_\_.py      |        9 |        9 |        0 |        0 |      0% |      3-29 |
 | src/astrocyte/rvc/analysis.py          |      208 |        2 |       60 |        4 |     98% |115, 171-\>173, 322, 358-\>360 |
@@ -38,7 +47,7 @@
 | src/astrocyte/rvc/encoder.py           |       51 |        0 |       10 |        2 |     97% |100-\>102, 102-\>104 |
 | src/astrocyte/rvc/instances.py         |       87 |        3 |       20 |        3 |     94% |105-106, 133-\>132, 153 |
 | src/astrocyte/rvc/spec.py              |      140 |        2 |       36 |        2 |     98% |   64, 207 |
-| **TOTAL**                              | **2136** |  **147** |  **566** |   **54** | **92%** |           |
+| **TOTAL**                              | **3113** |  **310** |  **842** |   **64** | **89%** |           |
 
 
 ## Setup coverage badge
