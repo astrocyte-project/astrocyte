@@ -1,0 +1,180 @@
+# The services of an example deployment, one entry each (ADR-018). The guide is
+# docs/service-entries.md; `aios services check <this file>` checks it, and so does CI.
+#
+# A real deployment keeps its own file with its own configuration, never in this repository, and
+# points ASTROCYTE_SERVICES_FILE at it. The names and addresses here are reserved for examples.
+version: 1
+domain: home.example.org
+
+# Who can reach an address: names for ranges of client addresses.
+networks:
+  everywhere: [192.0.2.0/24, 100.64.0.0/10]
+  management: [192.0.2.16/28]
+
+# `address` is where the front door finds the machine. It runs on `node` here.
+machines:
+  node:
+    address: 127.0.0.1
+    description: The always-on node, with the front door
+  server:
+    address: server.example.org
+    description: Files, media and the model gateway
+  power:
+    address: 192.0.2.20
+    description: The battery system's own controller
+
+# The portal's sections, in their order.
+groups: [Coach, Home, Network]
+
+services:
+  home-assistant:
+    name: Home Assistant
+    machine: node
+    run_by: astrocyte
+    address: {by: front-door, name: ha, port: 8123, reach: everywhere}
+    # It has no OpenID Connect of its own, and its app signs in to it directly.
+    sign_in: {by: own}
+    backup:
+      by: capture
+      data:
+        - {what: ha_config, how: files}
+        - {what: recorder, how: postgres}
+    health: {by: page, page: /manifest.json}
+    tile:
+      group: Coach
+      description: The coach's automation and telemetry hub
+      icon: home-assistant
+
+  grafana:
+    name: Grafana
+    machine: node
+    run_by: astrocyte
+    address: {by: front-door, name: grafana, port: 3000, reach: everywhere}
+    sign_in: {by: openid-connect}
+    backup:
+      by: none
+      reason: Its dashboards and data sources are files in the deployment's configuration.
+    health: {by: page, page: /api/health}
+    tile:
+      group: Coach
+      description: Energy, tanks and system health
+      icon: grafana
+
+  # Only reached, not run by anything here: a device with a page of its own.
+  battery:
+    name: Battery system
+    machine: power
+    run_by: nobody
+    address:
+      by: front-door
+      name: battery
+      port: 443
+      scheme: https
+      self_signed: true
+      reach: management
+    sign_in: {by: own}
+    backup:
+      by: none
+      reason: Its settings are written down in the deployment's own documentation.
+    health: {by: page, page: /}
+    tile:
+      group: Network
+      description: Charging and battery state (from the management network only)
+      icon: mdi-battery
+
+  # A page with no login: the front door asks who you are before it passes a request on.
+  floor-plan:
+    name: Floor plan
+    machine: server
+    run_by: own-tool
+    address: {by: front-door, name: plan, port: 5185, reach: everywhere}
+    sign_in: {by: front-door}
+    backup:
+      by: none
+      reason: It is built from a repository that is backed up.
+    health: {by: page, page: /}
+    tile:
+      group: Home
+      description: The house in 3D
+      icon: mdi-home-city
+
+  # A stack that its own tool runs. Its gateway is called by programs, not people.
+  model-gateway:
+    name: Model gateway
+    machine: server
+    run_by: own-tool
+    address: {by: front-door, name: models, port: 4000, path: /ui, reach: everywhere}
+    sign_in:
+      by: none
+      reason: Programs call it, each with a key of its own.
+    tunnels:
+      - name: paid-models
+        direction: out
+        who: The gateway
+        to: The model providers' APIs, over https
+        close: Remove the providers' keys from the gateway
+    backup:
+      by: capture
+      data:
+        - {what: spend ledger, how: postgres}
+    health: {by: page, page: /health/liveliness}
+    tile:
+      group: Home
+      description: Local and paid models, and what they cost
+      icon: mdi-robot
+
+  # An address of its own, past the front door, with a certificate of its own.
+  git:
+    name: Git
+    machine: server
+    run_by: own-tool
+    address: {by: own, url: https://git.example.org, reach: everywhere}
+    sign_in: {by: openid-connect}
+    backup:
+      by: capture
+      data:
+        - {what: repositories and database, how: export}
+    health: {by: page, page: /-/health}
+    tile:
+      group: Home
+      description: Private repositories
+      icon: gitlab
+
+  # Nobody opens this one: it runs, and an assistant outside reaches it through a tunnel.
+  notes-connector:
+    name: Notes connector
+    machine: server
+    run_by: own-tool
+    sign_in: {by: own}
+    tunnels:
+      - name: notes-for-assistant
+        direction: in
+        who: The assistant, signed in as the owner
+        to: The connector, through the DNS provider's tunnel
+        close: Delete the tunnel at the DNS provider
+    backup:
+      by: none
+      reason: It holds no data; the notes are another service's.
+    health: {by: state}
+    tile:
+      group: Home
+      description: An assistant's access to the notes
+      icon: mdi-note-text
+
+  # A job rather than a page. Its tile opens the page that shows its runs.
+  updates:
+    name: Dependency updates
+    machine: server
+    run_by: own-tool
+    sign_in:
+      by: none
+      reason: There is nothing to open; its runs are pages of the git service.
+    backup:
+      by: none
+      reason: Everything it makes is in the git service.
+    health: {by: job, job: updates, within_hours: 26}
+    tile:
+      group: Home
+      description: Opens merge requests for new versions, daily
+      icon: mdi-package-up
+      link: https://git.example.org/tools/updates/-/pipelines

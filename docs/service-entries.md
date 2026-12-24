@@ -1,0 +1,145 @@
+# Service entries
+
+One file describes a deployment: its machines, and one entry for each service it
+runs. An entry says where the service is, who can reach it, who signs people in,
+which tunnels it opens, what is backed up and how to tell that it is well. The
+reasons are in [ADR-018](adr/ADR-018-service-entries.md).
+
+The file belongs to the deployment and stays with its own configuration, never in
+this repository. A whole example, with every choice in it, is
+[`services.example.yaml`](../deploy/coach/config/services.example.yaml).
+
+> **What reads it today:** `aios services check`. The front door, the portal, the
+> sign-in and the backups follow, each in its own issue. Until then they keep the
+> configuration they have, and an entry changes nothing on a machine.
+
+## Checking a file
+
+```bash
+aios services check services.yaml   # or set ASTROCYTE_SERVICES_FILE and name nothing
+aios services schema                # the JSON Schema, for an editor or another tool
+```
+
+The check prints one line for each problem and exits with 1 if there is any, or
+with 2 if there is no file to read:
+
+```text
+services.photos.backup: missing: say what to back up and how, or `by: none` with a reason
+services.photos.machine: 'cellar' is not one of `machines`
+```
+
+It reads only the file. It does not ask whether a machine or a page answers.
+
+## The smallest file
+
+```yaml
+version: 1
+domain: home.example.org
+
+networks:
+  everywhere: [192.0.2.0/24]
+
+machines:
+  node:
+    address: 127.0.0.1
+
+services:
+  photos:
+    name: Photos
+    machine: node
+    run_by: astrocyte
+    address: {by: front-door, name: photos, port: 2283, reach: everywhere}
+    sign_in: {by: openid-connect}
+    backup:
+      by: capture
+      data:
+        - {what: library, how: files}
+        - {what: photos, how: postgres}
+    health: {by: page, page: /api/server/ping}
+```
+
+| Key | What it is |
+|---|---|
+| `version` | The format's version: 1 |
+| `domain` | The domain the front door serves; each service gets one name under it |
+| `networks` | Names for ranges of client addresses, used by `reach` |
+| `machines` | The machines, by name. `address` is where **the front door** finds one, so the machine the front door runs on is `127.0.0.1` |
+| `groups` | The portal's sections, in their order |
+| `services` | The entries, by name. That name is the service's identity: it is what everything else refers to |
+
+## An entry
+
+Every part that is a choice says which one with `by`.
+
+| Part | If left out | Choices |
+|---|---|---|
+| `name` | refused | What a person calls it |
+| `machine` | refused | One of `machines` |
+| `run_by` | refused | `astrocyte`; `own-tool`, when something else starts and stops it; `nobody`, for a device that is only reached |
+| `address` | not published | `front-door` or `own` |
+| `sign_in` | **refused** | `openid-connect`, `front-door`, `own`, or `none` with a `reason` |
+| `tunnels` | none | A list |
+| `backup` | **refused** | `capture`, or `none` with a `reason` |
+| `health` | refused | `page`, `state` or `job` |
+| `tile` | no tile | How it appears on the portal |
+
+`by: none` has to say why. "No backup" is then a decision somebody can read a
+year later, and not something that was forgotten.
+
+### `address`
+
+- **`by: front-door`**: a `name` under the domain, passed on to the machine's
+  address at `port`. `scheme` is `http` unless it says `https`; `self_signed: true`
+  accepts a certificate no authority signed. `path` is where a person starts, when
+  it is not the root. `host` is for a service that answers somewhere other than at
+  its machine's address.
+- **`by: own`**: a `url` the service serves itself, past the front door.
+
+`reach` names the network whose clients may open it. An address belongs to one
+service: two entries with the same name, the same port on one host or the same
+`url` are refused.
+
+### `sign_in`
+
+| `by` | Use it when the service… |
+|---|---|
+| `openid-connect` | supports OpenID Connect |
+| `front-door` | has no login. No request reaches it without a session, so it needs an address the front door serves |
+| `own` | has its own login and no supported OpenID Connect |
+| `none` | is called by programs, or has nothing to open |
+
+[ADR-017](adr/ADR-017-sign-in.md) says what sign-in never guards.
+
+### `tunnels`
+
+A way in or out of the deployment: a `name`, a `direction` (`in` or `out`), `who`
+uses it, where it goes `to`, and how to `close` it. Tunnels are recorded for now:
+nothing opens, measures or stops one because of its entry.
+
+### `backup`
+
+`data` lists each piece of data with `what` it is (a volume, a folder, a database)
+and `how` a consistent copy is taken:
+
+| `how` | The copy is |
+|---|---|
+| `files` | the files as they are, for data that is not written to while it is read |
+| `postgres`, `mysql`, `sqlite` | a dump or copy made by the database's own means |
+| `export` | what the application's own backup or export makes |
+
+### `health`
+
+- **`by: page`**: a path on the service's address, or a whole address.
+- **`by: state`**: the platform says it runs. `part` names the piece to ask about
+  when it is not named as the entry is. A service `run_by: nobody` has no state.
+- **`by: job`**: a `job` whose last success is at most `within_hours` old.
+
+### `tile`
+
+The `group` it is in, a `description` of at most 80 characters and an `icon`. A
+service with no address of its own can give a `link` to open instead.
+
+## Secrets
+
+An entry holds none. No key takes one, and an address with a user name or password
+in it is refused.

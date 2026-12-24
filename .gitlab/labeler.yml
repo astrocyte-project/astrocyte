@@ -10,7 +10,7 @@
 "component:api": ["src/astrocyte/api/**"]
 "component:cli": ["src/astrocyte/cli/**"]
 "component:agent": ["src/astrocyte/agents/**"]
-"component:core": ["src/astrocyte/core/**"]
+"component:core": ["src/astrocyte/core/**", "src/astrocyte/registry/**"]
 "component:mcp": ["src/astrocyte/mcp/**"]
 "component:rvc": ["src/astrocyte/rvc/**"]
 "component:ha": ["src/astrocyte/ha/**"]

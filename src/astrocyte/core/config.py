@@ -31,6 +31,9 @@ class AstrocyteSettings(BaseSettings):
     # SQLite path for persisted pending approvals; None = in-memory (dev/tests).
     approvals_db: Path | None = None
 
+    # --- Service entries (ADR-018) -------------------------------------------
+    services_file: Path | None = None
+
     # --- Model routing (ADR-013) ---------------------------------------------
     models_file: Path | None = None
 

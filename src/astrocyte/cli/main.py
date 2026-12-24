@@ -1,7 +1,8 @@
 """Entry point for the ``aios`` console script.
 
 Command set grows with the subsystems: ``approve`` (guarded-actuation
-approvals, ADR-014) landed with the RV deployment; the broader command set
+approvals, ADR-014) landed with the RV deployment, ``services`` with the service
+entries (ADR-018); the broader command set
 (deploy/stop/start/restart/status/logs/chat) lands in #9.
 """
 
@@ -9,11 +10,13 @@ import argparse
 import asyncio
 import json
 from collections.abc import Sequence
+from pathlib import Path
 
 import httpx
 
 from astrocyte import __version__
 from astrocyte.core.config import get_settings
+from astrocyte.registry import Deployment, DeploymentError, load_deployment
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -54,6 +57,23 @@ def build_parser() -> argparse.ArgumentParser:
         help="Ask the CoachAgent a question (LLM over the HA MCP tools).",
     )
     ask.add_argument("question", help="Natural-language question about the coach.")
+
+    services = subparsers.add_parser(
+        "services", help="The deployment's service entries (ADR-018)."
+    )
+    services_sub = services.add_subparsers(dest="services_command", required=True)
+    check = services_sub.add_parser(
+        "check", help="Check a deployment's entries and say what is wrong."
+    )
+    check.add_argument(
+        "file",
+        nargs="?",
+        type=Path,
+        help="The deployment's file; ASTROCYTE_SERVICES_FILE when omitted.",
+    )
+    services_sub.add_parser(
+        "schema", help="Print the JSON Schema of a deployment's file."
+    )
     return parser
 
 
@@ -140,6 +160,33 @@ def _cmd_rv_ask(question: str) -> int:
     return 0
 
 
+def _cmd_services_check(file: Path | None) -> int:
+    path = file or get_settings().services_file
+    if path is None:
+        print("Name a file, or set ASTROCYTE_SERVICES_FILE.")
+        return 2
+    try:
+        deployment = load_deployment(path)
+    except OSError as exc:
+        print(f"{path}: {exc.strerror}")
+        return 2
+    except DeploymentError as exc:
+        for problem in exc.problems:
+            print(problem)
+        print(f"{path}: {len(exc.problems)} problem(s)")
+        return 1
+    print(
+        f"{path}: {len(deployment.services)} services on "
+        f"{len(deployment.machines)} machines, no problems"
+    )
+    return 0
+
+
+def _cmd_services_schema() -> int:
+    print(json.dumps(Deployment.model_json_schema(), indent=2))
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -149,6 +196,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _cmd_rv_status()
     if args.command == "rv" and getattr(args, "rv_command", None) == "ask":
         return _cmd_rv_ask(args.question)
+    if args.command == "services" and args.services_command == "check":
+        return _cmd_services_check(args.file)
+    if args.command == "services" and args.services_command == "schema":
+        return _cmd_services_schema()
     # No subcommand (or bare `rv`): show help so the CLI is self-describing.
     parser.print_help()
     return 0

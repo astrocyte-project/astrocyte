@@ -11,6 +11,14 @@ Package versions are derived from `v*` git tags (see
 
 ### Added
 
+- **Service entries: one description per service** (#15, first part): a deployment
+  writes one file with its machines and, for each service, its address, sign-in,
+  tunnels, backup and health check (ADR-018, `docs/service-entries.md`).
+  `aios services check` refuses an entry with no sign-in decision, no backup decision
+  or an unknown machine, and lists every problem in plain words; `aios services
+  schema` prints the JSON Schema. The example deployment
+  (`deploy/coach/config/services.example.yaml`) is checked in CI. Nothing reads the
+  entries yet: the front door and the portal come next.
 - **Dependabot watches the coach stack's image pins** (#107): a pull request a
   week per image in `deploy/coach/compose.yaml`, so Home Assistant, Postgres,
   VictoriaMetrics and the rest stop drifting (on 2026-12-16 Home Assistant was six
