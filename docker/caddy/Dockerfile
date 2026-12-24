@@ -35,8 +35,10 @@ RUN GOOS=${TARGETOS} GOARCH=${TARGETARCH} xcaddy build \
       --with github.com/klauspost/compress/zstd@${KLAUSPOST_COMPRESS_VERSION} \
       --output /out/caddy
 
-FROM docker.io/library/caddy:2.11.9
+FROM docker.io/library/caddy:2.11.9 AS runtime
 # Alpine security updates the stock image has not picked up yet: it is rebuilt
-# less often than its packages are patched, as the API image's base is.
+# less often than its packages are patched, as the API image's base is. The scan
+# and the release build this stage without the cache, or the step would keep the
+# packages of the day it first ran.
 RUN apk upgrade --no-cache
 COPY --from=build /out/caddy /usr/bin/caddy

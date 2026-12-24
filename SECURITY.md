@@ -38,9 +38,11 @@ Dependencies and container images are scanned continuously:
 - **Renovate** opens merge requests for outdated Python (uv), npm and Docker
   dependencies, including the coach stack's image pins, on the project's
   GitLab, where development happens.
-- **CI security scan** (on every merge request) runs `pip-audit` (Python), `npm audit`
-  (web), and a Trivy scan of the built container image; the build fails on
-  fixable `HIGH`/`CRITICAL` advisories.
+- **CI security scan** (on every merge request) runs `pip-audit` on every Python
+  package in `uv.lock`, `npm audit` (web), and a Trivy scan of the built container
+  images. The build fails on fixable `HIGH`/`CRITICAL` advisories, and on any
+  advisory for a locked Python package. One with no fixed release can be accepted in
+  `scripts/audit_python.py`, with the reason it does not apply, until a fix exists.
 
 Reported vulnerabilities are triaged by severity: fixable HIGH/CRITICAL issues
 block merges and are resolved by upgrading the affected dependency (usually via

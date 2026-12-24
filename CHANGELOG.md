@@ -76,6 +76,24 @@ Package versions are derived from `v*` git tags (see
 
 ### Security
 
+- **The Python audit audits Astrocyte's packages** (#119): `uvx pip-audit` had been
+  checking pip-audit's own environment, and passed without reading `uv.lock`.
+  `make security` and both pipelines now run `scripts/audit_python.py`, which audits
+  every locked package with its hashes and fails when it audits nothing. An advisory
+  with no fixed release can be accepted there, with a reason, until a fix exists.
+- **The advisories that audit found are fixed**: `fastmcp` 3.4.17 (a policy check a
+  transform could bypass, GHSA-7xgj-8392-5q4r), `multidict`, `opentelemetry-api`,
+  `banks` and `tinytag`, which are in the image, and `filelock`, `pip` and
+  `virtualenv`, which are development tools. FastMCP is held below 4, a major change
+  of its own. One is accepted: pillow's ImageMath crash (CVE-2026-137940) has no
+  fixed release, and nothing here uses ImageMath.
+- **`parse5` in the web development tools is updated** (GHSA-wp8c-jm64-5g84, denial
+  of service), which had begun failing the `security` job on every merge request.
+  `semver` moves with it (GHSA-rfgr-cjwv-66j6). Neither is in the built web UI.
+- **A release ships the system packages of its own day**: both images upgrade
+  theirs in the final stage, and a cached build reused that layer. The scan found
+  the Caddy image behind a BusyBox fix that way (CVE-2026-124747). The scan and
+  `release.yml` now build that stage without the cache.
 - **The Caddy image builds with fixed Go libraries** (#109):
   `klauspost/compress` v1.20.2 (CVE-2026-116591, zstd) and `golang.org/x/net`
   v0.64.0 (CVE-2026-97044, CVE-2026-97047), both HIGH, raised past what Caddy

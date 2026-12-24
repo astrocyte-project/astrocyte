@@ -37,7 +37,7 @@ docker-build: ## Build the API image via compose (CI override)
 	docker compose -f docker-compose.yml -f docker-compose.ci.yml build
 
 security: ## Audit Python and web dependencies
-	uvx pip-audit
+	uv run --frozen --all-extras python scripts/audit_python.py
 	cd web && npm audit --audit-level=high
 
 check: lint typecheck test ## Run all quality gates (lint + types + tests)

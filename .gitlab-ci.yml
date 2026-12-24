@@ -9,7 +9,7 @@
 #   web-lint       ESLint, Prettier, tsc, Vitest and vite build in web/
 #   docker-build   the API and Caddy images; the front door's static checks; the coach Compose file
 #                  for every profile; on main, both images for arm64 (QEMU), what luna runs
-#   security       pip-audit, npm audit, Trivy on both images
+#   security       pip-audit on uv.lock, npm audit, Trivy on both images
 #   e2e            the coach stack's sim profile with the front door: on the nightly schedule only
 #                  (or a pipeline run by hand, or through the API, with E2E=1)
 #
@@ -57,7 +57,6 @@ variables:
   # The version trivy-action v0.36.0 ran on GitHub.
   TRIVY_VERSION: "0.70.0"
   TRIVY_SHA256: "8b4376d5d6befe5c24d503f10ff136d9e0c49f9127a4279fd110b727929a5aa9"
-  PIP_AUDIT_VERSION: "2.10.1"
   MOSQUITTO_IMAGE: "eclipse-mosquitto:2"
 
 # Every job but e2e runs on merge requests and main; e2e runs only on the schedule.
@@ -249,11 +248,13 @@ security:
       export PATH="$d:$PATH"
     - trivy --version
   script:
-    - uvx "pip-audit==$PIP_AUDIT_VERSION"
+    - uv run --frozen --all-extras python scripts/audit_python.py
     - (cd web && npm audit --audit-level=high)
-    - docker buildx build --load -f docker/Dockerfile -t "astrocyte:scan-$CI_JOB_ID" .
+    # The runtime stage upgrades the system packages. Built from the cache it would keep the
+    # packages of the day the layer was made; release.yml skips the cache for it too.
+    - docker buildx build --load --no-cache-filter runtime -f docker/Dockerfile -t "astrocyte:scan-$CI_JOB_ID" .
     - trivy image --exit-code 1 --severity CRITICAL,HIGH --ignore-unfixed --format table "astrocyte:scan-$CI_JOB_ID"
-    - docker buildx build --load -t "astrocyte-caddy:scan-$CI_JOB_ID" docker/caddy
+    - docker buildx build --load --no-cache-filter runtime -t "astrocyte-caddy:scan-$CI_JOB_ID" docker/caddy
     - trivy image --exit-code 1 --severity CRITICAL,HIGH --ignore-unfixed --format table "astrocyte-caddy:scan-$CI_JOB_ID"
   after_script:
     - docker image rm -f "astrocyte:scan-$CI_JOB_ID" "astrocyte-caddy:scan-$CI_JOB_ID" >/dev/null 2>&1 || true

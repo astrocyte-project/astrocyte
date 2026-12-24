@@ -52,6 +52,9 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+          # The final stage upgrades the system packages: from the cache, a release
+          # would ship the packages of the day the layer was made.
+          no-cache-filters: runtime
 
       # The front door's Caddy (ADR-015), published beside the API image as
       # <repository>-caddy with the same tags. A package's first push to GHCR is
@@ -77,6 +80,7 @@ jobs:
           labels: ${{ steps.meta-caddy.outputs.labels }}
           cache-from: type=gha,scope=caddy-release
           cache-to: type=gha,mode=max,scope=caddy-release
+          no-cache-filters: runtime
 
       # Release notes come from the CHANGELOG section for this tag (prose summary
       # + Added/Fixed/… entries), not the raw commit list.

@@ -35,7 +35,9 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 FROM python:3.14-slim-bookworm AS runtime
 
 # Debian security updates the base image has not picked up yet (bookworm is in
-# LTS; its images are rebuilt less often than its packages are patched).
+# LTS; its images are rebuilt less often than its packages are patched). The scan
+# and the release build this stage without the cache, or the step would keep the
+# packages of the day it first ran.
 RUN apt-get update \
     && apt-get upgrade -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*

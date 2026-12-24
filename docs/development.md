@@ -33,7 +33,7 @@ never drift:
 | `make fmt`       | Auto-format Python and web                          |
 | `make build`     | Build the web bundle                                |
 | `make docker-build` | Build the API image via compose                  |
-| `make security`  | `pip-audit` + `npm audit`                           |
+| `make security`  | `pip-audit` on `uv.lock` + `npm audit`              |
 
 Run the API locally:
 
@@ -89,7 +89,7 @@ optional at development time.
 | `python-test`| `pytest` with coverage; posts a coverage comment to the PR      |
 | `web-lint`   | ESLint, Prettier, `tsc`, Vitest, and `vite build` in `web/`     |
 | `docker-build`| Builds the API image from a clean context                      |
-| `security`   | `pip-audit`, `npm audit --audit-level=high`, Trivy image scan   |
+| `security`   | `pip-audit` on `uv.lock`, `npm audit --audit-level=high`, Trivy image scan |
 
 Releases (`release.yml`) build and push images to GHCR and create a GitHub
 Release when a `v*` tag is pushed.
