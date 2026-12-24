@@ -203,3 +203,5 @@ matter most.
   25 services fit. What had no place was the portal's: a container to show the state
   of, and widgets. "Readers get files" above settles both. Rendered from those entries,
   the front door's sites have the same names and upstreams as the ones they replace.
+- Its real entries then asked for one more word: `how: mongodb`, for a network
+  controller that keeps its data in MongoDB.

@@ -160,7 +160,7 @@ and `how` a consistent copy is taken:
 | `how` | The copy is |
 |---|---|
 | `files` | the files as they are, for data that is not written to while it is read |
-| `postgres`, `mysql`, `sqlite` | a dump or copy made by the database's own means |
+| `postgres`, `mysql`, `sqlite`, `mongodb` | a dump or copy made by the database's own means |
 | `export` | what the application's own backup or export makes |
 
 ### `health`

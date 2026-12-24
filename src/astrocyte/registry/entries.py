@@ -147,7 +147,7 @@ class Data(_Part):
     """One piece of a service's data, and how a consistent copy is taken."""
 
     what: Text
-    how: Literal["files", "postgres", "mysql", "sqlite", "export"]
+    how: Literal["files", "postgres", "mysql", "sqlite", "mongodb", "export"]
 
 
 class Capture(_Part):

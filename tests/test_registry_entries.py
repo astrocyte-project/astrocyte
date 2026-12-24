@@ -332,6 +332,16 @@ def test_a_port_of_the_other_scheme_is_refused(scheme: str, port: int) -> None:
     ]
 
 
+@pytest.mark.parametrize(
+    "how", ["files", "postgres", "mysql", "sqlite", "mongodb", "export"]
+)
+def test_each_way_to_copy_data_is_accepted_and_in_the_guide(how: str) -> None:
+    backup = {"by": "capture", "data": [{"what": "data", "how": how}]}
+    assert _problems(lambda d, s: s.update(backup=backup)) == []
+    table = GUIDE.read_text().partition("| `how` | The copy is |")[2]
+    assert f"`{how}`" in table.partition("\n\n")[0]
+
+
 def test_an_address_with_a_zone_is_refused() -> None:
     [problem] = _problems(lambda d, s: s["address"].update(host="fe80::1%eth0"))
     assert "not a host name or an IP address" in problem

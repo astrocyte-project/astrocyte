@@ -24,6 +24,7 @@ Package versions are derived from `v*` git tags (see
   door's sign-in stays closed (503) until that exists (#132). A tile shows whether the
   service's health page answers, on whichever machine it runs. CI runs the rendered
   sites in a real Caddy.
+- **`how: mongodb`** in an entry's backup, beside the other databases (#15).
 - **Dependabot watches the coach stack's image pins** (#107): a pull request a
   week per image in `deploy/coach/compose.yaml`, so Home Assistant, Postgres,
   VictoriaMetrics and the rest stop drifting (on 2026-12-16 Home Assistant was six
