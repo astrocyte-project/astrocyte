@@ -9,6 +9,11 @@ Package versions are derived from `v*` git tags (see
 
 ## [Unreleased]
 
+## [0.3.10] — 2026-12-24
+
+A small release for a node that moves its Home Assistant out of the coach stack and runs
+it from its service entry. Nobody else has anything to do.
+
 ### Added
 
 - **The coach stack can leave out its Home Assistant** (#45): `HA_REPLICAS=0` in `.env`,
@@ -769,7 +774,8 @@ everything the coach's always-on node runs, plus the Phase-0 foundation
   (`docs/project-management.md`, `.github/labels.md`, project-setup runbook) and
   ADR-009; full triage of the existing backlog onto the "Astrocyte 1.0" board.
 
-[Unreleased]: https://github.com/astrocyte-project/astrocyte/compare/v0.3.9...HEAD
+[Unreleased]: https://github.com/astrocyte-project/astrocyte/compare/v0.3.10...HEAD
+[0.3.10]: https://github.com/astrocyte-project/astrocyte/compare/v0.3.9...v0.3.10
 [0.3.9]: https://github.com/astrocyte-project/astrocyte/compare/v0.3.8...v0.3.9
 [0.3.8]: https://github.com/astrocyte-project/astrocyte/compare/v0.3.7...v0.3.8
 [0.3.7]: https://github.com/astrocyte-project/astrocyte/compare/v0.3.6...v0.3.7
