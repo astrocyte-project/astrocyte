@@ -175,6 +175,20 @@ def test_example_portal_reads_docker_through_the_proxy() -> None:
     assert servers == {"my-docker": {"host": "127.0.0.1", "port": 2375}}
 
 
+def test_the_example_pins_the_images_of_its_own_release() -> None:
+    """A new install copies this file: an old pin gives it an old program."""
+    released = re.search(
+        r"^## \[(\d+\.\d+\.\d+)\]", Path("CHANGELOG.md").read_text(), re.MULTILINE
+    )
+    assert released
+    pins = re.findall(
+        r"^ASTROCYTE_(?:CADDY_)?IMAGE=\S+:(\S+)$",
+        (COACH / ".env.example").read_text(),
+        re.MULTILINE,
+    )
+    assert pins == [released[1]] * 2
+
+
 def test_home_assistant_trusts_the_proxy_on_loopback_only() -> None:
     text = HA_CONFIG.read_text()
     http = text[text.index("\nhttp:\n") : text.index("\nrecorder:\n")]

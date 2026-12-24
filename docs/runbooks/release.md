@@ -18,6 +18,8 @@ On a branch `chore/release-X.Y.Z`, one signed commit:
   above its entries (the GitHub Release shows it), a fresh empty `[Unreleased]`
   above it, and the compare links at the bottom updated
   (`[X.Y.Z]: https://github.com/astrocyte-project/astrocyte/compare/vA.B.C...vX.Y.Z`).
+- `deploy/coach/.env.example`: both image pins move to `X.Y.Z` (a test holds them to
+  the changelog's newest release).
 
 Title `chore(release): X.Y.Z`, labels from `pm mr-labels`. It merges like any
 other merge request: green pipeline, the very commit fast-forwarded.

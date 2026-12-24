@@ -9,6 +9,22 @@ Package versions are derived from `v*` git tags (see
 
 ## [Unreleased]
 
+## [0.3.8] — 2026-12-23
+
+A deployment can now describe its services in one file. Each entry says where a
+service is, who can reach it, who signs people in, what is backed up and how to tell
+that it is well. `aios services check` refuses an entry that leaves a decision out, and
+`aios services render` writes the front door's sites and the portal's list from the same
+file. This is the first part of v0.4; the sign-in and the catalog of applications
+follow.
+
+Both images carry the security updates since 0.3.7, and the audits that look for such
+advisories now read what ships. Development has moved to the maintainer's GitLab;
+releases and images stay on GitHub.
+
+Upgrading changes nothing by itself. A front door site that a deployment supplies now
+comes before the built-in Grafana and Home Assistant names.
+
 ### Added
 
 - **Service entries: one description per service** (#15, first part): a deployment
@@ -25,11 +41,6 @@ Package versions are derived from `v*` git tags (see
   service's health page answers, on whichever machine it runs. CI runs the rendered
   sites in a real Caddy.
 - **`how: mongodb`** in an entry's backup, beside the other databases (#15).
-- **Dependabot watches the coach stack's image pins** (#107): a pull request a
-  week per image in `deploy/coach/compose.yaml`, so Home Assistant, Postgres,
-  VictoriaMetrics and the rest stop drifting (on 2026-12-16 Home Assistant was six
-  months behind). The project's own images and `ollama:latest` are left out;
-  Postgres and Nextcloud majors are held back, since each needs a step by hand.
 - **A GitLab pipeline** (`.gitlab-ci.yml`), ahead of development moving to
   the maintainer's GitLab: the six checks `ci.yml` runs on GitHub, on
   self-hosted runners, with every tool pinned by SHA-256, and the coach-sim
@@ -82,6 +93,8 @@ Package versions are derived from `v*` git tags (see
 
 ### Fixed
 
+- **The example `.env` pins the images of its own release**: the API image was still
+  pinned to 0.3.6. A test now holds both pins to the changelog's newest release.
 - Docs and comments that had fallen behind the code, each checked against it:
   the bridge does not open the CAN interface listen-only (the host's `can0`
   unit does); the instance map and the coach dashboard are mounted from
@@ -706,7 +719,8 @@ everything the coach's always-on node runs, plus the Phase-0 foundation
   (`docs/project-management.md`, `.github/labels.md`, project-setup runbook) and
   ADR-009; full triage of the existing backlog onto the "Astrocyte 1.0" board.
 
-[Unreleased]: https://github.com/astrocyte-project/astrocyte/compare/v0.3.7...HEAD
+[Unreleased]: https://github.com/astrocyte-project/astrocyte/compare/v0.3.8...HEAD
+[0.3.8]: https://github.com/astrocyte-project/astrocyte/compare/v0.3.7...v0.3.8
 [0.3.7]: https://github.com/astrocyte-project/astrocyte/compare/v0.3.6...v0.3.7
 [0.3.6]: https://github.com/astrocyte-project/astrocyte/compare/v0.3.5...v0.3.6
 [0.3.5]: https://github.com/astrocyte-project/astrocyte/compare/v0.3.4...v0.3.5
