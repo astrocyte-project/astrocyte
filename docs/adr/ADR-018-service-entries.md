@@ -2,8 +2,9 @@
 
 ## Status
 
-Accepted. The entry, its checks and `aios services check` are built. The catalog,
-and everything that reads the entries, follow (see Notes).
+Accepted. The entry, its checks and `aios services check` are built, and the front
+door's sites and the portal's list are rendered from it. The catalog and the other
+readers follow (see Notes).
 
 ## Context
 
@@ -98,6 +99,23 @@ is then one changed word.
 it is and what to write instead. It reads the file and nothing else, so it runs in a
 deployment's CI.
 
+### Readers get files, written by a command
+
+`aios services render` writes what another program reads: the sites Caddy imports and
+the list Homepage shows. It is text made from the entries alone, printed or written to
+a file, and it touches no running service. The deployment decides when to apply it, and
+sees the difference first.
+
+- **A page that needs the front door's sign-in is closed until there is one** (#132).
+  Its site answers 503. Publishing it with a warning would open exactly the pages that
+  have no login of their own.
+- **Every site carries its own client ranges**, from the entry's `reach`, inside the
+  front door's list (ADR-015).
+- **What only one portal program understands is not in an entry.** Homepage's widgets
+  stand in a file beside the entries, keyed by service. The container whose state a tile
+  showed is replaced by the entry's health page, which works for a service on any
+  machine and names no platform.
+
 ### Secrets are references
 
 No key takes a secret, and an address that carries a user name or password is refused.
@@ -178,9 +196,10 @@ matter most.
 ## Notes
 
 - The guide is [`docs/service-entries.md`](../service-entries.md).
-- Built next, each reading this format: the front door's sites and the portal's list
-  (#15, #16), the catalog (#15), the platform interface (#129), deployment-wide
-  tunnels and expiry (#130), sign-in (#132), the backups (#29, #30).
+- Built next, each reading this format: the catalog (#15), the platform interface
+  (#129), deployment-wide tunnels and expiry (#130), sign-in (#132), the backups (#29,
+  #30).
 - The format was tried on the reference deployment's own list before it was fixed: all
   25 services fit. What had no place was the portal's: a container to show the state
-  of, and widgets. They are settled with the portal's rendering.
+  of, and widgets. "Readers get files" above settles both. Rendered from those entries,
+  the front door's sites have the same names and upstreams as the ones they replace.

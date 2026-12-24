@@ -53,7 +53,7 @@ door, the backups and the agents all read that entry.
 | **Telemetry**: RV-C over CAN, Home Assistant, history and dashboards ([ADR-012](docs/adr/ADR-012-rvc-telemetry-architecture.md)) | In daily use |
 | **Safety policy** for agents: allow, ask a person, refuse ([ADR-014](docs/adr/ADR-014-actuation-safety-policy.md)) | Built; little real use yet |
 | **Home Assistant for agents**, over MCP | Built; not published beyond the node |
-| **Service entries and sign-in** ([ADR-018](docs/adr/ADR-018-service-entries.md), [ADR-017](docs/adr/ADR-017-sign-in.md)) | Next: v0.4. The entries' format and check are built ([guide](docs/service-entries.md)) |
+| **Service entries and sign-in** ([ADR-018](docs/adr/ADR-018-service-entries.md), [ADR-017](docs/adr/ADR-017-sign-in.md)) | In progress: v0.4. The front door and the portal are rendered from the entries ([guide](docs/service-entries.md)) |
 | **Backups, the Ops Agent, unified search, the installer** | Planned |
 
 ## Where it is going

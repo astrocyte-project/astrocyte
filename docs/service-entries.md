@@ -9,9 +9,9 @@ The file belongs to the deployment and stays with its own configuration, never i
 this repository. A whole example, with every choice in it, is
 [`services.example.yaml`](../deploy/coach/config/services.example.yaml).
 
-> **What reads it today:** `aios services check`. The front door, the portal, the
-> sign-in and the backups follow, each in its own issue. Until then they keep the
-> configuration they have, and an entry changes nothing on a machine.
+> **What reads it today:** the front door and the portal, through
+> [`aios services render`](#rendering). The sign-in and the backups follow, each in
+> its own issue.
 
 ## Checking a file
 
@@ -29,6 +29,41 @@ services.photos.machine: 'cellar' is not one of `machines`
 ```
 
 It reads only the file. It does not ask whether a machine or a page answers.
+
+## Rendering
+
+```bash
+aios services render front-door services.yaml --output caddy-sites/services.caddy
+aios services render portal services.yaml --widgets widgets.yaml --output homepage/services.yaml
+```
+
+The first writes the sites Caddy imports (`ASTROCYTE_PROXY_SITES`), the second
+Homepage's `services.yaml` (`ASTROCYTE_PORTAL_CONFIG`). Without `--output` the text is
+printed. When anything is wrong nothing is written, so the last good file stays.
+Rendering changes no running service: reload Caddy afterwards
+([runbook](runbooks/coach-node-provisioning.md), §8.7).
+
+- **Each site answers its `reach` only.** Other clients get 403. The front door's own
+  client list (`ASTROCYTE_PROXY_ALLOW`) still applies first, so an entry can narrow who
+  gets in, never widen it.
+- **An entry with `sign_in: {by: front-door}` is closed for now**: its site answers 503,
+  and the command says so. The front door cannot sign anyone in yet (#132), and an
+  entry that asks for it must not be open in the meantime. To publish such a page today,
+  say so: `by: none`, with the reason.
+- **A tile shows whether the service is well** when its `health` is a page. Homepage asks
+  the service itself from the node, whichever machine it is on. A state or a job is not
+  shown yet.
+- **Widgets are not in an entry**, because they mean something to Homepage only. They
+  stand in a file of their own, by service, as Homepage documents them. A secret in it
+  is a `{{HOMEPAGE_VAR_…}}` reference, never the value:
+
+  ```yaml
+  grafana:
+    type: grafana
+    url: http://127.0.0.1:3000
+    username: "{{HOMEPAGE_VAR_GRAFANA_USER}}"
+    password: "{{HOMEPAGE_VAR_GRAFANA_PASSWORD}}"
+  ```
 
 ## The smallest file
 
@@ -97,7 +132,8 @@ year later, and not something that was forgotten.
 
 `reach` names the network whose clients may open it. An address belongs to one
 service: two entries with the same name, the same port on one host or the same
-`url` are refused.
+`url` are refused. So is `http` on port 443 or `https` on port 80, for which Caddy
+would refuse every site.
 
 ### `sign_in`
 

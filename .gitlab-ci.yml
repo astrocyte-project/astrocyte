@@ -7,8 +7,8 @@
 #                  show on the merge request
 #   rvc-vcan       the RV-C bridge against a real SocketCAN interface (vcan0) and a Mosquitto broker
 #   web-lint       ESLint, Prettier, tsc, Vitest and vite build in web/
-#   docker-build   the API and Caddy images; the front door's static checks; the coach Compose file
-#                  for every profile; on main, both images for arm64 (QEMU), what luna runs
+#   docker-build   the API and Caddy images; the front door's static checks and its rendered sites;
+#                  the coach Compose file for every profile; on main, both images for arm64 (QEMU), what luna runs
 #   security       pip-audit on uv.lock, npm audit, Trivy on both images
 #   e2e            the coach stack's sim profile with the front door: on the nightly schedule only
 #                  (or a pipeline run by hand, or through the API, with E2E=1)
@@ -202,6 +202,7 @@ docker-build:
     - docker buildx build --load -f docker/Dockerfile -t "astrocyte:ci-$CI_JOB_ID" .
     - docker buildx build --load -t "astrocyte-caddy:ci-$CI_JOB_ID" docker/caddy
     - deploy/coach/e2e/check_front_door_static.sh "astrocyte-caddy:ci-$CI_JOB_ID"
+    - deploy/coach/e2e/check_front_door_sites.sh "astrocyte-caddy:ci-$CI_JOB_ID" "astrocyte:ci-$CI_JOB_ID"
     - |
       cd deploy/coach
       for profile in "" local-llm apps sim observability portal proxy; do

@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted
+Accepted. Amended 2026-12-23 (#16): a deployment's sites are rendered from its service
+entries. See "What #16 changes later".
 
 ## Context
 
@@ -127,6 +128,17 @@ the deployed-app set, adds a route per app, and moves the API and web UI behind
 the proxy with authentication. It keeps the service, the image, the TLS modes,
 the bind and allow-list rules, and this ADR's list of what is never published
 without authentication.
+
+**Amended 2026-12-23.** The sites are rendered from the service entries
+([ADR-018](ADR-018-service-entries.md)), by `aios services render front-door`, into the
+directory this ADR already has for them. The Caddyfile stays, with its bind, guard and
+TLS modes. The API does not load configuration into Caddy: the front door then starts
+and stays up without Astrocyte, nothing but Caddy's own reload needs its admin
+interface, and a change can be read before it is applied.
+
+A deployment's sites now come before the built-in Grafana and Home Assistant names.
+Behind them, an entry that narrows who reaches one of the two would have been passed
+over. The built-in names go once the reference deployment serves both from its entries.
 
 ## Consequences
 

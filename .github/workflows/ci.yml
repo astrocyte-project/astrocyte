@@ -146,6 +146,8 @@ jobs:
           cache-to: type=gha,mode=max,scope=caddy
       - name: Front door static checks (DNS module, Caddyfile modes and refusals)
         run: deploy/coach/e2e/check_front_door_static.sh astrocyte-caddy:ci
+      - name: Front door sites rendered from service entries
+        run: deploy/coach/e2e/check_front_door_sites.sh astrocyte-caddy:ci astrocyte:ci
       # Compose interpolates every service whatever profile is active, so a hard
       # ${VAR:?} guard on a variable one profile needs breaks all the others.
       # Only what the default profile has always required is set here.

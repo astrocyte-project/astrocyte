@@ -17,8 +17,13 @@ Package versions are derived from `v*` git tags (see
   `aios services check` refuses an entry with no sign-in decision, no backup decision
   or an unknown machine, and lists every problem in plain words; `aios services
   schema` prints the JSON Schema. The example deployment
-  (`deploy/coach/config/services.example.yaml`) is checked in CI. Nothing reads the
-  entries yet: the front door and the portal come next.
+  (`deploy/coach/config/services.example.yaml`) is checked in CI.
+- **The front door's sites and the portal's list, rendered from the service entries**
+  (#15, #16): `aios services render front-door` and `aios services render portal`. A
+  site answers only the clients of its entry's `reach`. A page that needs the front
+  door's sign-in stays closed (503) until that exists (#132). A tile shows whether the
+  service's health page answers, on whichever machine it runs. CI runs the rendered
+  sites in a real Caddy.
 - **Dependabot watches the coach stack's image pins** (#107): a pull request a
   week per image in `deploy/coach/compose.yaml`, so Home Assistant, Postgres,
   VictoriaMetrics and the rest stop drifting (on 2026-12-16 Home Assistant was six
@@ -32,6 +37,9 @@ Package versions are derived from `v*` git tags (see
 
 ### Changed
 
+- **A deployment's own sites come before the front door's built-in names** (#16), so
+  that an entry for Grafana or Home Assistant, with its own client ranges, is the one
+  that counts.
 - **A new direction and order for the project** (#128): Astrocyte is a closed
   bubble for self-hosted services with named tunnels out, and takes in what its
   reference deployment has proven (ADR-016). The milestones from v0.4 on are now

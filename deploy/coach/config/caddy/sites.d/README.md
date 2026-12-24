@@ -1,8 +1,12 @@
 # Sites a deployment adds to the front door
 
 Every `*.caddy` file in this directory is imported into the front door's `route`
-block, after the client guard and before the final 404. A file holds a host
-matcher and what answers it:
+block, after the client guard and before the built-in names.
+
+**Render them from the service entries** rather than writing them:
+`aios services render front-door` (see `docs/service-entries.md`). What an entry cannot
+say goes in a file of its own beside the rendered one. It holds a host matcher and what
+answers it:
 
 ```caddyfile
 @unifi host unifi.{$ASTROCYTE_PROXY_DOMAIN}

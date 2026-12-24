@@ -47,6 +47,10 @@
 		@outside not remote_ip {$ASTROCYTE_PROXY_ALLOW}
 		respond @outside 403
 
+		# A deployment's own sites (see sites.d/README.md). First, so that one for
+		# a name below replaces it, together with its own client ranges.
+		import /etc/caddy/sites.d/*.caddy
+
 		@portal host {$ASTROCYTE_PROXY_DOMAIN:localhost}
 		reverse_proxy @portal 127.0.0.1:3001
 
@@ -55,9 +59,6 @@
 
 		@ha host ha.{$ASTROCYTE_PROXY_DOMAIN:localhost}
 		reverse_proxy @ha 127.0.0.1:8123
-
-		# A deployment's own sites (see sites.d/README.md).
-		import /etc/caddy/sites.d/*.caddy
 
 		respond 404
 	}

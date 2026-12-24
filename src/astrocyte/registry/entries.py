@@ -50,7 +50,10 @@ def _matching(pattern: str, meaning: str) -> tuple[AfterValidator, Any]:
 
 def _host(value: str) -> str:
     try:
-        ipaddress.ip_address(value)
+        address = ipaddress.ip_address(value)
+        # A zone (fe80::1%eth0) means something on one machine only.
+        if getattr(address, "scope_id", None):
+            raise ValueError
     except ValueError:
         if re.fullmatch(rf"{_LABEL}(?:\.{_LABEL})*", value, re.IGNORECASE) is None:
             raise ValueError(
@@ -238,7 +241,8 @@ def load_deployment(path: Path | str) -> Deployment:
     return parse_deployment(Path(path).read_text(encoding="utf-8"))
 
 
-def parse_deployment(text: str) -> Deployment:
+def read_mapping(text: str) -> dict[str, Any]:
+    """Read YAML that is a map, and refuse a key that is there twice."""
     try:
         # A SafeLoader that also refuses a key given twice.
         document = yaml.load(text, Loader=_UniqueKeyLoader)
@@ -247,6 +251,11 @@ def parse_deployment(text: str) -> Deployment:
         raise DeploymentError([f"{line}{exc.problem}"]) from None
     if not isinstance(document, dict):
         raise DeploymentError(["the file is not a list of keys and values"])
+    return document
+
+
+def parse_deployment(text: str) -> Deployment:
+    document = read_mapping(text)
     try:
         deployment = Deployment.model_validate(document)
     except ValidationError as exc:
@@ -343,6 +352,12 @@ def _conflicts(deployment: Deployment) -> Iterator[str]:
                 yield f"{at}.address.port: {host}:{address.port} is already {first}'s"
             if address.self_signed and address.scheme != "https":
                 yield f"{at}.address.self_signed: only https has a certificate"
+            # Caddy refuses its whole configuration for one of these.
+            if (address.scheme, address.port) in {("http", 443), ("https", 80)}:
+                yield (
+                    f"{at}.address.scheme: port {address.port} is not "
+                    f"{address.scheme}'s"
+                )
         elif isinstance(address, OwnAddress):
             if first := taken(urls, address.url.rstrip("/"), id_):
                 yield f"{at}.address.url: {address.url} is already {first}'s"

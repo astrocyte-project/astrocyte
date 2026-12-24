@@ -359,6 +359,24 @@ checkout — the node's tree should stay clean, so that `git status` there means
 something.
 
 A link on the page is opened by someone's browser on another machine, so it has
-to be a name that machine resolves: never `127.0.0.1`. To publish another page
-of this node, add a site file (`config/caddy/sites.d/README.md`) through
-`ASTROCYTE_PROXY_SITES`. The wildcard certificate already covers the name.
+to be a name that machine resolves: never `127.0.0.1`.
+
+**From the service entries** (`docs/service-entries.md`): describe what the site runs
+in one file, and render both the portal's `services.yaml` and the front door's sites
+from it. Set `ASTROCYTE_PROXY_SITES` to the directory the sites are written to:
+
+```bash
+aios services check services.yaml
+aios services render front-door services.yaml --output caddy-sites/services.caddy
+aios services render portal services.yaml --output homepage/services.yaml
+docker compose exec caddy caddy validate --config /etc/caddy/Caddyfile
+docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile
+```
+
+Validate first: Caddy refuses a wrong file and keeps what it is serving, but a
+restart with that file in place would leave no front door at all. Homepage reads its
+list again by itself.
+
+A site written by hand goes in the same directory
+(`config/caddy/sites.d/README.md`). The wildcard certificate already covers every
+name.

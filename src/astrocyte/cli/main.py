@@ -9,14 +9,16 @@ entries (ADR-018); the broader command set
 import argparse
 import asyncio
 import json
-from collections.abc import Sequence
+import sys
+from collections.abc import Callable, Sequence
 from pathlib import Path
+from typing import Any
 
 import httpx
 
 from astrocyte import __version__
 from astrocyte.core.config import get_settings
-from astrocyte.registry import Deployment, DeploymentError, load_deployment
+from astrocyte.registry import Deployment, DeploymentError, load_deployment, render
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -74,6 +76,32 @@ def build_parser() -> argparse.ArgumentParser:
     services_sub.add_parser(
         "schema", help="Print the JSON Schema of a deployment's file."
     )
+    render_ = services_sub.add_parser(
+        "render", help="Write what another program reads, from the entries."
+    )
+    render_sub = render_.add_subparsers(dest="render_command", required=True)
+    for name, what in (
+        ("front-door", "The front door's sites, for Caddy to import."),
+        ("portal", "The portal's list, Homepage's services.yaml."),
+    ):
+        target = render_sub.add_parser(name, help=what)
+        target.add_argument(
+            "file",
+            nargs="?",
+            type=Path,
+            help="The deployment's file; ASTROCYTE_SERVICES_FILE when omitted.",
+        )
+        target.add_argument(
+            "--output",
+            type=Path,
+            help="Write here instead of printing; untouched when anything is wrong.",
+        )
+        if name == "portal":
+            target.add_argument(
+                "--widgets",
+                type=Path,
+                help="Homepage widgets, by service (a YAML file).",
+            )
     return parser
 
 
@@ -160,25 +188,71 @@ def _cmd_rv_ask(question: str) -> int:
     return 0
 
 
-def _cmd_services_check(file: Path | None) -> int:
+def _read_deployment(file: Path | None) -> tuple[Path, Deployment] | int:
+    """The deployment's file, or the exit code after saying what is wrong."""
     path = file or get_settings().services_file
     if path is None:
-        print("Name a file, or set ASTROCYTE_SERVICES_FILE.")
+        print("Name a file, or set ASTROCYTE_SERVICES_FILE.", file=sys.stderr)
         return 2
+    return _reading(path, lambda: (path, load_deployment(path)))
+
+
+def _reading[T](path: Path, read: Callable[[], T]) -> T | int:
     try:
-        deployment = load_deployment(path)
+        return read()
     except OSError as exc:
-        print(f"{path}: {exc.strerror}")
+        print(f"{path}: {exc.strerror}", file=sys.stderr)
         return 2
     except DeploymentError as exc:
         for problem in exc.problems:
-            print(problem)
-        print(f"{path}: {len(exc.problems)} problem(s)")
+            print(problem, file=sys.stderr)
+        print(f"{path}: {len(exc.problems)} problem(s)", file=sys.stderr)
         return 1
+
+
+def _cmd_services_check(file: Path | None) -> int:
+    found = _read_deployment(file)
+    if isinstance(found, int):
+        return found
+    path, deployment = found
     print(
         f"{path}: {len(deployment.services)} services on "
         f"{len(deployment.machines)} machines, no problems"
     )
+    return 0
+
+
+def _cmd_services_render(args: argparse.Namespace) -> int:
+    found = _read_deployment(args.file)
+    if isinstance(found, int):
+        return found
+    _, deployment = found
+    if args.render_command == "front-door":
+        text = render.front_door(deployment)
+        for service in render.awaiting_sign_in(deployment):
+            print(
+                f"{service}: closed (503) until the front door can sign people in",
+                file=sys.stderr,
+            )
+    else:
+        widgets: dict[str, Any] | int = {}
+        if args.widgets:
+            widgets = _reading(
+                args.widgets, lambda: render.load_widgets(args.widgets, deployment)
+            )
+        if isinstance(widgets, int):
+            return widgets
+        text = render.portal(deployment, widgets)
+    if args.output is None:
+        print(text, end="")
+        return 0
+    try:
+        # In place, not by a rename: a container that mounts the one file would
+        # keep showing the old one.
+        args.output.write_text(text, encoding="utf-8")
+    except OSError as exc:
+        print(f"{args.output}: {exc.strerror}", file=sys.stderr)
+        return 2
     return 0
 
 
@@ -200,6 +274,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _cmd_services_check(args.file)
     if args.command == "services" and args.services_command == "schema":
         return _cmd_services_schema()
+    if args.command == "services" and args.services_command == "render":
+        return _cmd_services_render(args)
     # No subcommand (or bare `rv`): show help so the CLI is self-describing.
     parser.print_help()
     return 0

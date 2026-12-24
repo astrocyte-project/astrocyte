@@ -131,8 +131,10 @@ def test_caddyfile_guard_runs_before_every_upstream() -> None:
     first_upstream = text.index("reverse_proxy ")
     deployment_sites = text.index("import /etc/caddy/sites.d/*.caddy")
     # Inside `route` the order is literal; outside it Caddy would sort `handle`
-    # ahead of `respond` and the guard would no longer be first.
-    assert route < guard < first_upstream < deployment_sites
+    # ahead of `respond` and the guard would no longer be first. The deployment's
+    # sites come before the built-in names, or an entry that narrows who reaches
+    # one of those would be passed over.
+    assert route < guard < deployment_sites < first_upstream
 
 
 def test_caddyfile_guard_has_no_fallback_ranges() -> None:

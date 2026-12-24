@@ -90,7 +90,8 @@ def test_the_example_deployment_is_valid() -> None:
 
 
 def test_every_yaml_example_in_the_guide_is_valid() -> None:
-    blocks = re.findall(r"```yaml\n(.*?)```", GUIDE.read_text(), re.DOTALL)
+    # The indented one is the portal's widgets (test_registry_render.py).
+    blocks = re.findall(r"^```yaml\n(.*?)^```", GUIDE.read_text(), re.DOTALL | re.M)
     assert blocks
     for block in blocks:
         parse_deployment(block)
@@ -323,6 +324,19 @@ def test_nothing_in_the_format_names_a_platform() -> None:
 # --- aios services -----------------------------------------------------------
 
 
+@pytest.mark.parametrize(("scheme", "port"), [("http", 443), ("https", 80)])
+def test_a_port_of_the_other_scheme_is_refused(scheme: str, port: int) -> None:
+    """Caddy would refuse every site for it, not only this one."""
+    assert _problems(lambda d, s: s["address"].update(scheme=scheme, port=port)) == [
+        f"services.photos.address.scheme: port {port} is not {scheme}'s"
+    ]
+
+
+def test_an_address_with_a_zone_is_refused() -> None:
+    [problem] = _problems(lambda d, s: s["address"].update(host="fe80::1%eth0"))
+    assert "not a host name or an IP address" in problem
+
+
 def test_check_passes_and_counts(capsys: pytest.CaptureFixture[str]) -> None:
     assert cli.main(["services", "check", str(EXAMPLE)]) == 0
     assert "8 services on 3 machines, no problems" in capsys.readouterr().out
@@ -336,9 +350,9 @@ def test_check_lists_the_problems(
     file = tmp_path / "services.yaml"
     file.write_text(yaml.safe_dump(document))
     assert cli.main(["services", "check", str(file)]) == 1
-    out = capsys.readouterr().out
-    assert "services.photos.backup: missing" in out
-    assert "1 problem(s)" in out
+    err = capsys.readouterr().err
+    assert "services.photos.backup: missing" in err
+    assert "1 problem(s)" in err
 
 
 def test_check_reads_the_file_the_setting_names(
@@ -351,7 +365,7 @@ def test_check_reads_the_file_the_setting_names(
         get_settings.cache_clear()
         monkeypatch.setenv("ASTROCYTE_SERVICES_FILE", str(tmp_path / "none.yaml"))
         assert cli.main(["services", "check"]) == 2
-        assert "No such file" in capsys.readouterr().out
+        assert "No such file" in capsys.readouterr().err
         get_settings.cache_clear()
         monkeypatch.setenv("ASTROCYTE_SERVICES_FILE", str(EXAMPLE))
         assert cli.main(["services", "check"]) == 0
